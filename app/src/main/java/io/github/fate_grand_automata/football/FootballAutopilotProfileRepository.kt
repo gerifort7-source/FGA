@@ -216,6 +216,8 @@ object FootballAutopilotProfileRepository {
 
         controls.forEach { item ->
             checkImage(root, item.getString("image"))
+            val threshold = item.optDouble("threshold", 0.82)
+            require(threshold in 0.0..1.0) { "Control threshold must be in [0, 1]" }
             item.optJSONObject("arrows")?.let { arrows ->
                 val keys = arrows.keys()
                 while (keys.hasNext()) checkImage(root, arrows.getString(keys.next()))
