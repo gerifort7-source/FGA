@@ -45,14 +45,32 @@ class FootballActionMapper(
             GameAction.CLEAR_BALL -> ControlTarget.CLEAR_BALL_BUTTON to null
             GameAction.GK_RUSH, GameAction.WAIT -> ControlTarget.UNKNOWN to null
         }
-        val target = targetAndDirection.first
+        var target = targetAndDirection.first
         val requestedDirection = targetAndDirection.second
+        var control = detectedControls.firstOrNull { it.target == target }
 
-        val control = detectedControls.firstOrNull { it.target == target }
-            ?: return noOp(target, "Required on-screen control was not detected")
+        val requestedHoldMs = when (intent.action) {
+            GameAction.SPRINT -> 450L
+            else -> null
+        }
+
+        // This user's captured HUD has no persistent joystick glyph. When a carry/chase
+        // proposal cannot use a detected joystick, a short sprint hold is the only
+        // calibrated movement primitive exposed by the visible HUD.
+        if (control == null &&
+            target == ControlTarget.VIRTUAL_JOYSTICK &&
+            intent.action in setOf(GameAction.CARRY_BALL, GameAction.CHASE_BALL)
+        ) {
+            target = ControlTarget.SPRINT_BUTTON
+            control = detectedControls.firstOrNull { it.target == target }
+        }
+
+        control ?: return noOp(target, "Required on-screen control was not detected")
 
         val planned = gesturePlanner.plan(
             control = control,
+            requestedHoldMs = requestedHoldMs
+                ?: if (intent.action in setOf(GameAction.CARRY_BALL, GameAction.CHASE_BALL)) 400L else null,
             requestedDirection = requestedDirection,
             joystickDirection = if (target == ControlTarget.VIRTUAL_JOYSTICK) joystickDirection else null
         )
