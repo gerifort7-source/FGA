@@ -2,7 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <application>
+    <queries>
+        <package android:name="com.ea.gp.fifamobile" />
+    </queries>
+
+    <application
+        android:icon="@drawable/ic_fc_mobile_launcher"
+        android:roundIcon="@drawable/ic_fc_mobile_launcher">
         <activity
             android:name=".ui.fcmobile.FcMobileActivity"
             android:exported="true"
