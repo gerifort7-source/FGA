@@ -27,7 +27,7 @@ class TapperService : AccessibilityService() {
     override fun onServiceConnected() {
         Timber.i("Accessibility Service bound to system")
 
-        // We only want events from FGO
+        // Subscribe to the supported FGO packages and FC Mobile.
         serviceInfo = serviceInfo.apply {
             packageNames = (GameServers.packageNames.keys + FC_MOBILE_PACKAGE).toTypedArray()
         }
@@ -47,8 +47,7 @@ class TapperService : AccessibilityService() {
 
     /**
      * The server of the last FGO app seen in the foreground, or null if none has been seen yet.
-     * Only packages in [GameServers.packageNames] are detected, so unlisted FGO versions and FGO
-     * running inside an app cloner leave this null.
+     * Unlisted FGO versions and FGO running inside an app cloner leave this null.
      */
     var detectedFgoServer: GameServer? = null
         private set
@@ -60,8 +59,7 @@ class TapperService : AccessibilityService() {
     /**
      * This method is called on any subscribed [AccessibilityEvent] in tapper_service.xml.
      *
-     * When the app in the foreground changes, this method will check if the foreground app is one
-     * of the FGO APKs.
+     * When the app in the foreground changes, this method updates the supported game detection state.
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         when (event?.eventType) {
