@@ -55,9 +55,23 @@ class FootballTemplateDetector(
             val arrowHint = if (template.arrowTemplates.isEmpty()) {
                 null
             } else {
-                frame.crop(matchedRegion).use { buttonCrop ->
+                val horizontalPadding = (matchedRegion.width * 0.4).toInt()
+                val verticalPadding = (matchedRegion.height * 0.4).toInt()
+                val arrowLeft = (matchedRegion.x - horizontalPadding).coerceAtLeast(0)
+                val arrowTop = (matchedRegion.y - verticalPadding).coerceAtLeast(0)
+                val arrowRight = (matchedRegion.x + matchedRegion.width + horizontalPadding)
+                    .coerceAtMost(frame.width)
+                val arrowBottom = (matchedRegion.y + matchedRegion.height + verticalPadding)
+                    .coerceAtMost(frame.height)
+                val arrowSearchRegion = Region(
+                    arrowLeft,
+                    arrowTop,
+                    arrowRight - arrowLeft,
+                    arrowBottom - arrowTop
+                )
+                frame.crop(arrowSearchRegion).use { arrowCrop ->
                     template.arrowTemplates.mapNotNull { (direction, arrowPattern) ->
-                        buttonCrop.findBestMatch(arrowPattern, arrowThreshold)
+                        arrowCrop.findBestMatch(arrowPattern, arrowThreshold)
                             ?.let { DirectionalHint(direction, it.score) }
                     }.maxByOrNull { it.confidence }
                 }
