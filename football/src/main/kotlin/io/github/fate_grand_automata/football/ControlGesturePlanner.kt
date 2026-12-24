@@ -82,7 +82,7 @@ data class TouchCommand(
         require((gesture == GestureType.SWIPE || gesture == GestureType.JOYSTICK_MOVE) == (direction != null)) {
             "SWIPE and JOYSTICK_MOVE commands must have a direction"
         }
-        require(holdDurationMs == null || holdDurationMs in 1..60_000)
+        require(holdDurationMs == null || holdDurationMs in 1L..60_000L)
         require(gesture == GestureType.HOLD || holdDurationMs == null) {
             "Hold duration is valid only for HOLD commands"
         }
