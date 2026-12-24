@@ -91,7 +91,7 @@ class ScreenPhaseClassifier {
         signals.throwInOverlay -> MatchPhase.THROW_IN
         signals.goalKickOverlay -> MatchPhase.GOAL_KICK
         signals.kickoffOverlay -> MatchPhase.KICKOFF
-        signals.gameplayHud && signals.matchClock && signals.scoreboard -> MatchPhase.IN_PLAY
+        signals.gameplayHud -> MatchPhase.IN_PLAY
         else -> MatchPhase.UNKNOWN
     }
 }
