@@ -17,7 +17,7 @@ object FcMobileLandscapeProfile {
         ControlTarget.THROUGH_BALL_BUTTON to NormalizedBounds(0.75, 0.54, 0.85, 0.77),
         ControlTarget.CLEAR_BALL_BUTTON to NormalizedBounds(0.84, 0.50, 0.95, 0.69),
         ControlTarget.PASS_BUTTON to NormalizedBounds(0.73, 0.75, 0.83, 0.99),
-        ControlTarget.SPRINT_BUTTON to NormalizedBounds(0.84, 0.70, 0.95, 0.95)
+        ControlTarget.SPRINT_BUTTON to NormalizedBounds(0.82, 0.70, 0.95, 0.95)
     )
 
     fun isCompatibleLandscape(width: Int, height: Int, tolerance: Double = 0.12): Boolean {
