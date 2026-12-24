@@ -1,0 +1,72 @@
+package io.github.fate_grand_automata.football
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class ControlGesturePlannerTest {
+    private val planner = ControlGesturePlanner()
+
+    @Test
+    fun directionalArrowProducesSwipeInsteadOfTap() {
+        val control = DetectedControl(
+            target = ControlTarget.SKILL_BUTTON,
+            centerX = 0.8,
+            centerY = 0.7,
+            width = 0.1,
+            height = 0.1,
+            directionalHint = DirectionalHint(SwipeDirection.UP_RIGHT, 0.92)
+        )
+
+        val command = planner.plan(control)
+
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.UP_RIGHT, command.direction)
+    }
+
+    @Test
+    fun weakArrowHintFallsBackToTap() {
+        val control = DetectedControl(
+            target = ControlTarget.PASS_BUTTON,
+            centerX = 0.7,
+            centerY = 0.8,
+            width = 0.1,
+            height = 0.1,
+            directionalHint = DirectionalHint(SwipeDirection.LEFT, 0.4)
+        )
+
+        assertEquals(GestureType.TAP, planner.plan(control).gesture)
+    }
+
+    @Test
+    fun joystickUsesContinuousMoveCommand() {
+        val control = DetectedControl(
+            target = ControlTarget.VIRTUAL_JOYSTICK,
+            centerX = 0.15,
+            centerY = 0.75,
+            width = 0.25,
+            height = 0.3
+        )
+
+        val command = planner.plan(control)
+
+        assertEquals(GestureType.JOYSTICK_MOVE, command.gesture)
+        assertNull(command.direction)
+    }
+
+    @Test
+    fun requestedHoldProducesHoldCommand() {
+        val control = DetectedControl(
+            target = ControlTarget.SPRINT_BUTTON,
+            centerX = 0.9,
+            centerY = 0.8,
+            width = 0.1,
+            height = 0.1
+        )
+
+        val command = planner.plan(control, requestedHoldMs = 450)
+
+        assertEquals(GestureType.HOLD, command.gesture)
+        assertEquals(450L, command.holdDurationMs)
+    }
+}
