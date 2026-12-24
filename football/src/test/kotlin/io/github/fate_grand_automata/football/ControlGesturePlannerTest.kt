@@ -48,10 +48,10 @@ class ControlGesturePlannerTest {
             height = 0.3
         )
 
-        val command = planner.plan(control)
+        val command = planner.plan(control, joystickDirection = SwipeDirection.UP_RIGHT)
 
         assertEquals(GestureType.JOYSTICK_MOVE, command.gesture)
-        assertNull(command.direction)
+        assertEquals(SwipeDirection.UP_RIGHT, command.direction)
     }
 
     @Test
