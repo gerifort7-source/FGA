@@ -20,6 +20,33 @@ class FootballActionMapperTest {
     }
 
     @Test
+    fun finesseShotMapsToDownwardSwipeOnShootButton() {
+        val command = mapper.map(
+            intent = ActionIntent(GameAction.FINESSE_SHOT, 0.9, "Curled shot selected"),
+            detectedControls = listOf(
+                DetectedControl(ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1)
+            )
+        )
+
+        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.DOWN, command.direction)
+    }
+
+    @Test
+    fun lobPassMapsToUpwardSwipeOnPassButton() {
+        val command = mapper.map(
+            intent = ActionIntent(GameAction.LOB_PASS, 0.9, "Lob pass selected"),
+            detectedControls = listOf(
+                DetectedControl(ControlTarget.PASS_BUTTON, 0.85, 0.8, 0.1, 0.1)
+            )
+        )
+
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.UP, command.direction)
+    }
+
+    @Test
     fun missingButtonDoesNotGuessCoordinates() {
         val command = mapper.map(
             intent = ActionIntent(GameAction.SHOOT, 0.9, "Shot available"),
