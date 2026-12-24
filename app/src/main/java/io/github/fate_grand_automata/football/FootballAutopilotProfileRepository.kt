@@ -20,6 +20,8 @@ data class LoadedFootballProfile(
     val mode: FootballMode,
     val pitch: PitchBounds,
     val attackDirection: AttackDirection,
+    val penaltyArea: NormalizedBounds,
+    val preferredGoalZone: NormalizedBounds?,
     val controls: List<FootballControlTemplate>,
     val objects: List<FootballObjectTemplate>,
     val signals: List<FootballScreenSignalTemplate>,
@@ -61,7 +63,11 @@ object FootballAutopilotProfileRepository {
         FootballScreenSignalKind.RESULT_PANEL,
         FootballScreenSignalKind.REPLAY_INDICATOR,
         FootballScreenSignalKind.KICKOFF_OVERLAY,
-        FootballScreenSignalKind.CORNER_KICK_OVERLAY
+        FootballScreenSignalKind.CORNER_KICK_OVERLAY,
+        FootballScreenSignalKind.FREE_KICK_OVERLAY,
+        FootballScreenSignalKind.PENALTY_OVERLAY,
+        FootballScreenSignalKind.THROW_IN_OVERLAY,
+        FootballScreenSignalKind.GOAL_KICK_OVERLAY
     )
 
     fun isInstalled(context: Context): Boolean =
@@ -169,13 +175,9 @@ object FootballAutopilotProfileRepository {
                 )
             }
 
-            val pitchJson = json.getJSONObject("pitch")
-            val pitch = PitchBounds(
-                left = pitchJson.getDouble("left"),
-                top = pitchJson.getDouble("top"),
-                right = pitchJson.getDouble("right"),
-                bottom = pitchJson.getDouble("bottom")
-            )
+            val pitch = parseBounds(json.getJSONObject("pitch"))
+            val penaltyArea = parseBounds(json.getJSONObject("penaltyArea"))
+            val preferredGoalZone = json.optJSONObject("preferredGoalZone")?.let(::parseBounds)
 
             return LoadedFootballProfile(
                 mode = enumValueOf(json.optString("mode", FootballMode.HEAD_TO_HEAD.name)),
@@ -225,16 +227,19 @@ object FootballAutopilotProfileRepository {
         objectTemplates.forEach { checkImage(root, it.getString("image")) }
         signalTemplates.forEach { checkImage(root, it.getString("image")) }
 
-        val pitch = json.getJSONObject("pitch")
-        PitchBounds(
-            pitch.getDouble("left"),
-            pitch.getDouble("top"),
-            pitch.getDouble("right"),
-            pitch.getDouble("bottom")
-        )
+        parseBounds(json.getJSONObject("pitch"))
+        parseBounds(json.getJSONObject("penaltyArea"))
+        json.optJSONObject("preferredGoalZone")?.let(::parseBounds)
         enumValueOf<AttackDirection>(json.getString("attackDirection"))
         enumValueOf<FootballMode>(json.optString("mode", FootballMode.HEAD_TO_HEAD.name))
     }
+
+    private fun parseBounds(json: JSONObject) = NormalizedBounds(
+        json.getDouble("left"),
+        json.getDouble("top"),
+        json.getDouble("right"),
+        json.getDouble("bottom")
+    )
 
     private fun checkImage(root: File, relativePath: String) {
         require(relativePath.lowercase().endsWith(".png")) { "Templates must be PNG images" }
