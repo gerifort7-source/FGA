@@ -2,7 +2,13 @@ package io.github.fate_grand_automata.football
 
 import kotlin.math.atan2
 
-class FootballMovementDirectionResolver {
+class FootballMovementDirectionResolver(
+    private val minimumEntityConfidence: Double = 0.45
+) {
+    init {
+        require(minimumEntityConfidence in 0.0..1.0)
+    }
+
     fun resolve(
         action: GameAction,
         entities: List<TrackedEntity>,
@@ -14,9 +20,10 @@ class FootballMovementDirectionResolver {
     }
 
     private fun directionToBall(entities: List<TrackedEntity>): SwipeDirection? {
-        val ball = entities.filter { it.type == TrackedEntityType.BALL }
+        val reliable = entities.filter { it.confidence >= minimumEntityConfidence }
+        val ball = reliable.filter { it.type == TrackedEntityType.BALL }
             .maxByOrNull { it.confidence } ?: return null
-        val player = entities.filter { it.type == TrackedEntityType.CONTROLLED_PLAYER }
+        val player = reliable.filter { it.type == TrackedEntityType.CONTROLLED_PLAYER }
             .maxByOrNull { it.confidence } ?: return null
 
         val dx = ball.x - player.x
