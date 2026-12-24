@@ -119,20 +119,30 @@ class ControlGesturePlanner(
                 ?: control.directionalHint
                     ?.takeIf { it.direction == requestedDirection }
                     ?.confidence
-            if (arrowConfidence == null || arrowConfidence < minimumArrowConfidence) {
+            // Some controls (notably the contextual SHOOT/CLEAR button) have fixed,
+            // documented swipe semantics but no visible directional arrows. If a
+            // profile supplies arrow templates, require the requested arrow; otherwise
+            // trust only the explicit tactical action selected by the decision layer.
+            if (control.directionalHints.isNotEmpty() &&
+                (arrowConfidence == null || arrowConfidence < minimumArrowConfidence)
+            ) {
                 return TouchCommand(
                     control.target,
                     GestureType.NO_OP,
                     confidence = 0.0,
-                    reason = "The requested swipe direction is not visibly available on this control"
+                    reason = "The requested swipe direction is not visible on this control"
                 )
             }
             return TouchCommand(
                 control.target,
                 GestureType.SWIPE,
                 direction = requestedDirection,
-                confidence = arrowConfidence,
-                reason = "The requested directional arrow is visible on the control"
+                confidence = arrowConfidence ?: 0.78,
+                reason = if (arrowConfidence != null) {
+                    "Requested direction is confirmed by the visible arrow"
+                } else {
+                    "Explicit action uses the configured directional gesture"
+                }
             )
         }
 
