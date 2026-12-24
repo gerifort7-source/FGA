@@ -12,7 +12,6 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.fate_grand_automata.R
-import io.github.fate_grand_automata.accessibility.AccessibilityGestures
 import io.github.fate_grand_automata.accessibility.TapperService
 import io.github.fate_grand_automata.imaging.FootballHudScanner
 import io.github.fate_grand_automata.imaging.FootballObjectTemplateDetector
@@ -34,7 +33,6 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class FcMobileAutopilotService : Service() {
     @Inject lateinit var screenshotServiceHolder: ScreenshotServiceHolder
-    @Inject lateinit var accessibilityGestures: AccessibilityGestures
     @Inject lateinit var displayHelper: DisplayHelper
     @Inject lateinit var colorManager: ColorManager
 
@@ -80,7 +78,7 @@ class FcMobileAutopilotService : Service() {
     private fun startLoop(capture: ScreenshotService, loaded: LoadedFootballProfile) {
         val screen = displayHelper.metrics.makeLandscape()
         val executor = FootballGestureExecutor(
-            gestures = accessibilityGestures,
+            gestures = FcMobileAccessibilityGestures(),
             screenWidth = screen.widthPixels,
             screenHeight = screen.heightPixels
         )
