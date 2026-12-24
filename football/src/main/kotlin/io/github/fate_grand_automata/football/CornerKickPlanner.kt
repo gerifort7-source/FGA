@@ -1,7 +1,5 @@
 package io.github.fate_grand_automata.football
 
-import kotlin.math.sqrt
-
 data class NormalizedPoint(val x: Double, val y: Double) {
     init {
         require(x in 0.0..1.0 && y in 0.0..1.0)
