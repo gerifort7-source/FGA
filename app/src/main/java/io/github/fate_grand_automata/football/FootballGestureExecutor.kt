@@ -51,6 +51,24 @@ class FootballGestureExecutor(
         }
     }
 
+    /**
+     * Taps a vision-selected point on the pitch (used for corner-kick target selection).
+     * Returns false when confidence is insufficient; the caller must calibrate the point
+     * against the same screenshot/display coordinate space before dispatch.
+     */
+    fun tapAt(point: NormalizedPoint, confidence: Double, minimumConfidence: Double = 0.72): Boolean {
+        require(confidence in 0.0..1.0)
+        require(minimumConfidence in 0.0..1.0)
+        if (confidence < minimumConfidence) return false
+
+        val location = Location(
+            (point.x * screenWidth).roundToInt().coerceIn(0, screenWidth - 1),
+            (point.y * screenHeight).roundToInt().coerceIn(0, screenHeight - 1)
+        )
+        gestures.click(location)
+        return true
+    }
+
     private fun endpoint(start: Location, direction: SwipeDirection, distance: Int): Location {
         val (dx, dy) = when (direction) {
             SwipeDirection.UP -> 0 to -1
