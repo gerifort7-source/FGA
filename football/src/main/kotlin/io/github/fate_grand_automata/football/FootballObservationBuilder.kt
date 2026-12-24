@@ -1,7 +1,5 @@
 package io.github.fate_grand_automata.football
 
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sqrt
 
 enum class TrackedEntityType {
@@ -132,10 +130,10 @@ class FootballObservationBuilder(
         direction: AttackDirection
     ): Boolean {
         val end = when (direction) {
-            AttackDirection.LEFT_TO_RIGHT -> player.x to pitch.bottom.coerceAtMost(player.y + pitch.height * 0.35)
-            AttackDirection.RIGHT_TO_LEFT -> player.x to pitch.bottom.coerceAtMost(player.y + pitch.height * 0.35)
-            AttackDirection.TOP_TO_BOTTOM -> pitch.right.coerceAtMost(player.x + pitch.width * 0.35) to player.y
-            AttackDirection.BOTTOM_TO_TOP -> pitch.left.coerceAtLeast(player.x - pitch.width * 0.35) to player.y
+            AttackDirection.LEFT_TO_RIGHT -> pitch.right to player.y
+            AttackDirection.RIGHT_TO_LEFT -> pitch.left to player.y
+            AttackDirection.TOP_TO_BOTTOM -> player.x to pitch.bottom
+            AttackDirection.BOTTOM_TO_TOP -> player.x to pitch.top
         }
         val start = player.x to player.y
         return opponents.none { point ->
