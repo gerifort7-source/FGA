@@ -1,6 +1,8 @@
 package io.github.fate_grand_automata.imaging
 
 import io.github.fate_grand_automata.football.DetectedControl
+import io.github.fate_grand_automata.football.TrackedEntity
+import io.github.fate_grand_automata.football.TrackedEntityType
 import io.github.lib_automata.ScreenshotService
 
 /**
@@ -31,4 +33,23 @@ class FootballHudScanner(
             objects = objectDetector?.detect(frame, objectTemplates).orEmpty()
         )
     }
+}
+
+
+/** Converts located visual objects into the platform-independent match model. */
+fun FootballHudScan.toTrackedEntities(): List<TrackedEntity> = objects.mapNotNull { detection ->
+    val type = when (detection.kind) {
+        FootballObjectKind.BALL -> TrackedEntityType.BALL
+        FootballObjectKind.CONTROLLED_PLAYER -> TrackedEntityType.CONTROLLED_PLAYER
+        FootballObjectKind.TEAMMATE -> TrackedEntityType.TEAMMATE
+        FootballObjectKind.OPPONENT -> TrackedEntityType.OPPONENT
+        FootballObjectKind.PLAYER_INDICATOR -> null
+    } ?: return@mapNotNull null
+
+    TrackedEntity(
+        type = type,
+        x = detection.centerX,
+        y = detection.centerY,
+        confidence = detection.confidence
+    )
 }
