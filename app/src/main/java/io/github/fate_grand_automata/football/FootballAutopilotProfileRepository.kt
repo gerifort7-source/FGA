@@ -143,7 +143,8 @@ object FootballAutopilotProfileRepository {
                 FootballControlTemplate(
                     target = enumValueOf(item.getString("target")),
                     button = pattern(item.getString("image"), "fc-control:${item.getString("target")}"),
-                    arrowTemplates = arrows
+                    arrowTemplates = arrows,
+                    minimumSimilarity = item.optDouble("threshold", 0.82)
                 )
             }
 
