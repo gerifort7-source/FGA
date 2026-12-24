@@ -3,6 +3,7 @@ package io.github.fate_grand_automata.imaging
 import io.github.fate_grand_automata.football.DetectedControl
 import io.github.fate_grand_automata.football.TrackedEntity
 import io.github.fate_grand_automata.football.TrackedEntityType
+import io.github.fate_grand_automata.football.ScreenSignals
 import io.github.lib_automata.ScreenshotService
 
 /**
@@ -14,7 +15,8 @@ data class FootballHudScan(
     val frameWidth: Int,
     val frameHeight: Int,
     val controls: List<DetectedControl>,
-    val objects: List<FootballObjectDetection> = emptyList()
+    val objects: List<FootballObjectDetection> = emptyList(),
+    val screenSignals: ScreenSignals = ScreenSignals()
 )
 
 class FootballHudScanner(
@@ -22,7 +24,9 @@ class FootballHudScanner(
     private val detector: FootballTemplateDetector,
     private val templates: List<FootballControlTemplate>,
     private val objectDetector: FootballObjectTemplateDetector? = null,
-    private val objectTemplates: List<FootballObjectTemplate> = emptyList()
+    private val objectTemplates: List<FootballObjectTemplate> = emptyList(),
+    private val signalDetector: FootballScreenSignalDetector? = null,
+    private val signalTemplates: List<FootballScreenSignalTemplate> = emptyList()
 ) {
     fun scan(): FootballHudScan {
         val frame = screenshots.takeScreenshot()
@@ -30,7 +34,8 @@ class FootballHudScanner(
             frameWidth = frame.width,
             frameHeight = frame.height,
             controls = detector.detect(frame, templates),
-            objects = objectDetector?.detect(frame, objectTemplates).orEmpty()
+            objects = objectDetector?.detect(frame, objectTemplates).orEmpty(),
+            screenSignals = signalDetector?.detect(frame, signalTemplates) ?: ScreenSignals()
         )
     }
 }
