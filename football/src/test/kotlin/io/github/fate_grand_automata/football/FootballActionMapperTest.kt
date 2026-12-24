@@ -1,0 +1,65 @@
+package io.github.fate_grand_automata.football
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class FootballActionMapperTest {
+    private val mapper = FootballActionMapper()
+
+    @Test
+    fun passActionMapsToDetectedPassButton() {
+        val command = mapper.map(
+            intent = ActionIntent(GameAction.PASS, 0.9, "Teammate is open"),
+            detectedControls = listOf(
+                DetectedControl(ControlTarget.PASS_BUTTON, 0.8, 0.8, 0.1, 0.1)
+            )
+        )
+
+        assertEquals(ControlTarget.PASS_BUTTON, command.target)
+        assertEquals(GestureType.TAP, command.gesture)
+    }
+
+    @Test
+    fun missingButtonDoesNotGuessCoordinates() {
+        val command = mapper.map(
+            intent = ActionIntent(GameAction.SHOOT, 0.9, "Shot available"),
+            detectedControls = emptyList()
+        )
+
+        assertEquals(GestureType.NO_OP, command.gesture)
+        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
+    }
+
+    @Test
+    fun chaseBallRequiresJoystickDirection() {
+        val joystick = DetectedControl(
+            ControlTarget.VIRTUAL_JOYSTICK, 0.15, 0.8, 0.25, 0.3
+        )
+
+        val missingDirection = mapper.map(
+            ActionIntent(GameAction.CHASE_BALL, 0.9, "Loose ball"),
+            listOf(joystick)
+        )
+        val withDirection = mapper.map(
+            ActionIntent(GameAction.CHASE_BALL, 0.9, "Loose ball"),
+            listOf(joystick),
+            joystickDirection = SwipeDirection.UP_RIGHT
+        )
+
+        assertEquals(GestureType.NO_OP, missingDirection.gesture)
+        assertEquals(GestureType.JOYSTICK_MOVE, withDirection.gesture)
+        assertEquals(SwipeDirection.UP_RIGHT, withDirection.direction)
+    }
+
+    @Test
+    fun lowConfidenceActionDoesNotDispatch() {
+        val command = mapper.map(
+            intent = ActionIntent(GameAction.PASS, 0.4, "Uncertain"),
+            detectedControls = listOf(
+                DetectedControl(ControlTarget.PASS_BUTTON, 0.8, 0.8, 0.1, 0.1)
+            )
+        )
+
+        assertEquals(GestureType.NO_OP, command.gesture)
+    }
+}
