@@ -19,7 +19,7 @@ data class FootballControlTemplate(
     val target: ControlTarget,
     val button: Pattern,
     val arrowTemplates: Map<SwipeDirection, Pattern> = emptyMap(),
-    val searchRegion: NormalizedBounds? = null
+    val searchRegion: NormalizedBounds? = FcMobileLandscapeProfile.searchRegion(target)
 )
 
 class FootballTemplateDetector(
