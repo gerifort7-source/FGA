@@ -92,10 +92,13 @@ class FootballObservationBuilder(
         val pressure = nearestPressure?.let { (1.0 - it / pressureRadius).coerceIn(0.0, 1.0) } ?: 0.0
 
         val forwardLaneOpen = isForwardLaneOpen(pressureTarget, opponents, pitch, attackDirection)
-        val teammateAvailable = reference != null && teammates.any { teammate ->
-            progress(teammate.x, teammate.y, pitch, attackDirection) > progress(reference.x, reference.y, pitch, attackDirection) &&
-                distance(teammate, reference) <= 0.35
-        }
+        val teammateAvailable = reference?.let { referencePlayer ->
+            teammates.any { teammate ->
+                progress(teammate.x, teammate.y, pitch, attackDirection) >
+                    progress(referencePlayer.x, referencePlayer.y, pitch, attackDirection) &&
+                    distance(teammate, referencePlayer) <= 0.35
+            }
+        } ?: false
 
         val nearOwnGoal = attackProgress <= 0.18
         val opponentThreat = if (possession == Possession.OPPONENT) {
