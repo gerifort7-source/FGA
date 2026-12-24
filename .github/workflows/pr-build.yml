@@ -91,10 +91,11 @@ jobs:
 
       # Format sources in the isolated CI checkout; never push from a pull_request workflow.
       - name: Apply Kotlin formatting
+        if: ${{ always() && !cancelled() }}
         run: ./gradlew spotlessApply
 
       # Runs last so that formatting is verified after the formatter step.
       - name: Check formatting
-        if: ${{ !cancelled() }}
+        if: ${{ always() && !cancelled() }}
         run: ./gradlew spotlessCheck
 
