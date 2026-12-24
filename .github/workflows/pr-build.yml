@@ -35,8 +35,6 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -91,18 +89,9 @@ jobs:
           name: ${{ env.FGA_MAPPING_ARTIFACT_NAME }}
           path: ${{ env.FGA_MAPPING_PATH }}
 
-      # Apply the repository's pinned ktlint rules and commit only formatter changes to this PR branch.
+      # Format sources in the isolated CI checkout; never push from a pull_request workflow.
       - name: Apply Kotlin formatting
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        run: |
-          ./gradlew spotlessApply
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -u
-            git commit -m "Apply Kotlin formatting"
-            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
-          fi
+        run: ./gradlew spotlessApply
 
       # Runs last so that formatting is verified after the formatter step.
       - name: Check formatting
