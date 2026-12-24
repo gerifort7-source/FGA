@@ -57,7 +57,8 @@ data class DetectedControl(
     val centerY: Double,
     val width: Double,
     val height: Double,
-    val directionalHint: DirectionalHint? = null
+    val directionalHint: DirectionalHint? = null,
+    val directionalHints: Map<SwipeDirection, Double> = emptyMap()
 ) {
     init {
         require(centerX in 0.0..1.0 && centerY in 0.0..1.0) {
@@ -65,6 +66,9 @@ data class DetectedControl(
         }
         require(width in 0.0..1.0 && height in 0.0..1.0) {
             "Control size must use normalized screen dimensions"
+        }
+        require(directionalHints.values.all { it in 0.0..1.0 }) {
+            "Directional hint confidence must be in [0, 1]"
         }
     }
 }
@@ -111,12 +115,24 @@ class ControlGesturePlanner(
 
         val hint = control.directionalHint
         if (control.target != ControlTarget.VIRTUAL_JOYSTICK && requestedDirection != null) {
+            val arrowConfidence = control.directionalHints[requestedDirection]
+                ?: control.directionalHint
+                    ?.takeIf { it.direction == requestedDirection }
+                    ?.confidence
+            if (arrowConfidence == null || arrowConfidence < minimumArrowConfidence) {
+                return TouchCommand(
+                    control.target,
+                    GestureType.NO_OP,
+                    confidence = 0.0,
+                    reason = "The requested swipe direction is not visibly available on this control"
+                )
+            }
             return TouchCommand(
                 control.target,
                 GestureType.SWIPE,
                 direction = requestedDirection,
-                confidence = 0.82,
-                reason = "Tactical action requested a directional gesture"
+                confidence = arrowConfidence,
+                reason = "The requested directional arrow is visible on the control"
             )
         }
 
