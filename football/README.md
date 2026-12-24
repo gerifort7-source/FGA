@@ -19,6 +19,7 @@ This module is the first game-specific layer being added on top of FGA's Android
 - Detects result, pause, replay, kickoff, clock, scoreboard and gameplay-HUD signals from templates.
 - Converts normalized entity detections into a first-pass match observation using calibrated pitch bounds and attack direction.
 - Adds a frame observer that connects capture, detection, match-phase classification and tactical observation for one frame.
+- Maps tactical actions to detected controls, resolves joystick direction from the ball/player vector, and exposes a confidence-gated one-action dispatcher.
 - Includes unit tests for decision rules and gesture planning.
 
 ## Gesture model
