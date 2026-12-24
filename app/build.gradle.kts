@@ -22,6 +22,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
         aidl = true
     }
 
@@ -75,6 +76,17 @@ android {
                 abiFilters.add("armeabi-v7a")
                 abiFilters.add("arm64-v8a")
             }
+        }
+
+        // Separate installable FC Mobile companion app. Original FGA remains unchanged.
+        create("fcMobile") {
+            initWith(getByName("ci"))
+            // Android library modules expose the CI variant, not a dedicated fcMobile variant.
+            matchingFallbacks += listOf("ci")
+            applicationIdSuffix = ".fcmobile"
+            versionNameSuffix = "-fcmobile"
+            resValue("string", "app_name", "FC Mobile Assistant")
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     lint {
