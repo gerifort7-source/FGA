@@ -42,11 +42,10 @@ Use tight crops around the visual target. Avoid including changing score digits,
     "bottom": 0.62
   },
   "controls": [
-    {"target": "VIRTUAL_JOYSTICK", "image": "controls/joystick.png"},
     {"target": "PASS_BUTTON", "image": "controls/pass.png",
-      "arrows": {"UP": "arrows/up.png", "LEFT": "arrows/left.png"}},
+      "arrows": {"UP": "arrows/pass_up.png", "LEFT": "arrows/pass_left.png"}},
     {"target": "THROUGH_BALL_BUTTON", "image": "controls/through.png"},
-    {"target": "SHOOT_BUTTON", "image": "controls/shoot.png"},
+    {"target": "CLEAR_BALL_BUTTON", "image": "controls/clear.png", "threshold": 0.72},
     {"target": "SPRINT_BUTTON", "image": "controls/sprint.png"}
   ],
   "objects": [
@@ -72,10 +71,10 @@ Use tight crops around the visual target. Avoid including changing score digits,
 }
 ```
 
-All paths are relative to the ZIP root. Enums are case-sensitive. `mode` is one of `HEAD_TO_HEAD`, `VS_ATTACK`, `MANAGER`; `attackDirection` is one of `LEFT_TO_RIGHT`, `RIGHT_TO_LEFT`, `TOP_TO_BOTTOM`, `BOTTOM_TO_TOP`. All bounds must be normalized and have left < right, top < bottom. The penaltyArea is required for automatic corner-target selection; preferredGoalZone is optional.
+All paths are relative to the ZIP root. Enums are case-sensitive. `mode` is one of `HEAD_TO_HEAD`, `VS_ATTACK`, `MANAGER`; `attackDirection` is one of `LEFT_TO_RIGHT`, `RIGHT_TO_LEFT`, `TOP_TO_BOTTOM`, `BOTTOM_TO_TOP`. All bounds must be normalized and have left < right, top < bottom. The penaltyArea is required for automatic corner-target selection; preferredGoalZone is optional. The CLEAR_BALL_BUTTON entry is the contextual right-side button and is reused for attacking shots when the match state identifies player possession.
 
 ## Current limitations
 
 This profile format is a calibration interface, not a pre-trained model. The repository does not include FC Mobile screenshots/templates because they must match the installed game version and the user's HUD. Template matching can fail when sprites animate, overlap, rotate or change scale; do not lower confidence thresholds just to force actions.
 
-The current runtime supports the H2H-style observation/decision path and the existing VSA guardrails. Manager Mode intentionally emits no direct player controls. Corner state is detected and uses the existing teammate/opponent candidate ranking to tap a clearly separated teammate inside the calibrated penalty area. Free kicks, penalties, throw-ins and goal kicks are recognized as distinct states and fail closed (no automatic swipe/action yet). A successful APK build does not replace testing on the OnePlus Nord 4.
+The current runtime supports the H2H-style observation/decision path and the existing VSA guardrails. Manager Mode intentionally emits no direct player controls. The contextual CLEAR/SHOOT button is shared: it is used for defensive clearance under pressure near the own goal, and for attacking shots when the team has possession. The four attacking shot choices are standard (tap), finesse (swipe down), chip (swipe up) and power (swipe right); fake shot is a separate feint (swipe left). Corner state is detected and uses the existing teammate/opponent candidate ranking to tap a clearly separated teammate inside the calibrated penalty area. Free kicks, penalties, throw-ins and goal kicks are recognized as distinct states and fail closed (no automatic swipe/action yet). A successful APK build does not replace testing on the OnePlus Nord 4.
