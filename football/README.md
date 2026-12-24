@@ -13,6 +13,7 @@ This module is the first game-specific layer being added on top of FGA's Android
 - Dispatches normalized gesture commands through FGA's existing Accessibility and Shizuku gesture backends.
 - Adds long-press support to both Android gesture backends.
 - Adds an OpenCV template-matching detector for calibrated button and directional-arrow templates.
+- Connects FGA's screenshot service to the detector through a one-frame HUD scanner.
 - Includes unit tests for decision rules and gesture planning.
 
 ## Gesture model
