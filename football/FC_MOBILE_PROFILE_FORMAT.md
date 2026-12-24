@@ -8,7 +8,7 @@ Import a ZIP from the FC Mobile Assistant home screen. The ZIP must contain `pro
 
 Capture from the actual game on the target phone, in landscape, using the same control layout that will be used in matches.
 
-- Controls in the supplied OnePlus Nord 4 screenshot: pass, through ball, clear ball and sprint/skill. A shoot control and a visible joystick were not present in the supplied active-play screenshot; do not map the clear-ball button to shooting.
+- Controls in the supplied OnePlus Nord 4 screenshot: pass, through ball, the right-side contextual CLEAR/SHOOT button, and sprint/skill. The same right-side button is detected as CLEAR_BALL_BUTTON; decision context determines whether it is used for defensive clearance or attacking shots. A second shoot-button template is not required.
 - Objects: ball, controlled player, teammate and opponent. Player crops should include enough jersey/outline detail to distinguish teams; prepare more than one object template when animation or camera scale changes.
 - Signals are optional. Add only clearly unique screen markers captured from the target phone. The current OnePlus Nord 4 profile includes a throw-in scene marker; corner, free kick, penalty, pause and result markers must be captured separately before those states can be distinguished reliably.
 - Pitch bounds: normalized playable-field rectangle in the screenshot (0.0–1.0).
