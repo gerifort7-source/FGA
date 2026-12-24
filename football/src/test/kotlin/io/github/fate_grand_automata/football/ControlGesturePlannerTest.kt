@@ -2,7 +2,6 @@ package io.github.fate_grand_automata.football
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class ControlGesturePlannerTest {
     private val planner = ControlGesturePlanner()
@@ -52,6 +51,19 @@ class ControlGesturePlannerTest {
 
         assertEquals(GestureType.JOYSTICK_MOVE, command.gesture)
         assertEquals(SwipeDirection.UP_RIGHT, command.direction)
+    }
+
+    @Test
+    fun joystickWithoutDirectionFailsSafe() {
+        val control = DetectedControl(
+            target = ControlTarget.VIRTUAL_JOYSTICK,
+            centerX = 0.15,
+            centerY = 0.75,
+            width = 0.25,
+            height = 0.3
+        )
+
+        assertEquals(GestureType.NO_OP, planner.plan(control).gesture)
     }
 
     @Test
