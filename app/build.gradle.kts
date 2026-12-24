@@ -81,6 +81,8 @@ android {
         // Separate installable FC Mobile companion app. Original FGA remains unchanged.
         create("fcMobile") {
             initWith(getByName("ci"))
+            // Android library modules expose the CI variant, not a dedicated fcMobile variant.
+            matchingFallbacks += listOf("ci")
             applicationIdSuffix = ".fcmobile"
             versionNameSuffix = "-fcmobile"
             resValue("string", "app_name", "FC Mobile Assistant")
