@@ -5,6 +5,8 @@ import io.github.fate_grand_automata.football.DetectedControl
 import io.github.fate_grand_automata.football.DirectionalHint
 import io.github.fate_grand_automata.football.SwipeDirection
 import io.github.lib_automata.Pattern
+import io.github.lib_automata.Region
+import io.github.fate_grand_automata.football.NormalizedBounds
 
 /**
  * Template-based first-pass HUD detector.
@@ -16,7 +18,8 @@ import io.github.lib_automata.Pattern
 data class FootballControlTemplate(
     val target: ControlTarget,
     val button: Pattern,
-    val arrowTemplates: Map<SwipeDirection, Pattern> = emptyMap()
+    val arrowTemplates: Map<SwipeDirection, Pattern> = emptyMap(),
+    val searchRegion: NormalizedBounds? = null
 )
 
 class FootballTemplateDetector(
@@ -32,13 +35,25 @@ class FootballTemplateDetector(
         require(frame.width > 0 && frame.height > 0) { "Screenshot frame is empty" }
 
         return templates.mapNotNull { template ->
-            val match = frame.findBestMatch(template.button, buttonThreshold) ?: return@mapNotNull null
-            val region = match.region
+            val search = template.searchRegion
+            val matchedRegion = if (search == null) {
+                frame.findBestMatch(template.button, buttonThreshold)?.region
+            } else {
+                val x = (search.left * frame.width).toInt().coerceIn(0, frame.width - 1)
+                val y = (search.top * frame.height).toInt().coerceIn(0, frame.height - 1)
+                val right = (search.right * frame.width).toInt().coerceIn(x + 1, frame.width)
+                val bottom = (search.bottom * frame.height).toInt().coerceIn(y + 1, frame.height)
+                val searchRect = Region(x, y, right - x, bottom - y)
+                frame.crop(searchRect).use { crop ->
+                    val local = crop.findBestMatch(template.button, buttonThreshold)?.region
+                    local?.let { Region(x + it.x, y + it.y, it.width, it.height) }
+                }
+            } ?: return@mapNotNull null
 
             val arrowHint = if (template.arrowTemplates.isEmpty()) {
                 null
             } else {
-                frame.crop(region).use { buttonCrop ->
+                frame.crop(matchedRegion).use { buttonCrop ->
                     template.arrowTemplates.mapNotNull { (direction, arrowPattern) ->
                         buttonCrop.findBestMatch(arrowPattern, arrowThreshold)
                             ?.let { DirectionalHint(direction, it.score) }
@@ -48,12 +63,13 @@ class FootballTemplateDetector(
 
             DetectedControl(
                 target = template.target,
-                centerX = region.center.x.toDouble() / frame.width,
-                centerY = region.center.y.toDouble() / frame.height,
-                width = region.width.toDouble() / frame.width,
-                height = region.height.toDouble() / frame.height,
+                centerX = matchedRegion.center.x.toDouble() / frame.width,
+                centerY = matchedRegion.center.y.toDouble() / frame.height,
+                width = matchedRegion.width.toDouble() / frame.width,
+                height = matchedRegion.height.toDouble() / frame.height,
                 directionalHint = arrowHint
             )
         }
     }
+}
 }
