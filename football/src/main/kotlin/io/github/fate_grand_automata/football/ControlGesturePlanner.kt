@@ -99,6 +99,7 @@ class ControlGesturePlanner(
     fun plan(
         control: DetectedControl,
         requestedHoldMs: Long? = null,
+        requestedDirection: SwipeDirection? = null,
         joystickDirection: SwipeDirection? = null
     ): TouchCommand {
         if (control.target == ControlTarget.UNKNOWN) {
@@ -109,13 +110,13 @@ class ControlGesturePlanner(
         }
 
         val hint = control.directionalHint
-        if (control.target != ControlTarget.VIRTUAL_JOYSTICK &&
-            hint != null && hint.confidence >= minimumArrowConfidence
-        ) {
+        if (control.target != ControlTarget.VIRTUAL_JOYSTICK && requestedDirection != null) {
             return TouchCommand(
-                control.target, GestureType.SWIPE, direction = hint.direction,
-                confidence = hint.confidence,
-                reason = "Directional arrow detected on control"
+                control.target,
+                GestureType.SWIPE,
+                direction = requestedDirection,
+                confidence = 0.82,
+                reason = "Tactical action requested a directional gesture"
             )
         }
 
