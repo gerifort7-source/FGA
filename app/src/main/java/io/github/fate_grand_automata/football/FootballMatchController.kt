@@ -18,7 +18,7 @@ class FootballMatchController(
     private val decisionEngine: FootballDecisionEngine = FootballDecisionEngine(),
     private val actionMapper: FootballActionMapper = FootballActionMapper(),
     private val movementResolver: FootballMovementDirectionResolver = FootballMovementDirectionResolver(),
-    private val minimumDispatchConfidence: Double = 0.65
+    private val minimumDispatchConfidence: Double = 0.6
 ) {
     init {
         require(minimumDispatchConfidence in 0.0..1.0)
