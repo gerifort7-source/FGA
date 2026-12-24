@@ -70,6 +70,18 @@ class ShizukuGestures @Inject constructor(
         touch(MotionEvent.ACTION_UP, end, downTime)
     }
 
+    override fun hold(location: Location, durationMs: Long) {
+        require(durationMs in 1L..60_000L) { "Hold duration must be between 1 and 60000 ms" }
+        Timber.d("hold $location for ${durationMs}ms")
+        val downTime = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, location, downTime)
+        try {
+            sleep(durationMs.milliseconds)
+        } finally {
+            touch(MotionEvent.ACTION_UP, location, downTime)
+        }
+    }
+
     private fun touch(action: Int, location: Location, downTime: Long) {
         val injected = connection.call {
             it.injectTouch(action, location.x.toFloat(), location.y.toFloat(), downTime)
