@@ -14,10 +14,10 @@ object FcMobileLandscapeProfile {
     const val REFERENCE_ASPECT_RATIO = REFERENCE_WIDTH.toDouble() / REFERENCE_HEIGHT
 
     val controlSearchRegions = mapOf(
-        ControlTarget.THROUGH_BALL_BUTTON to NormalizedBounds(0.75, 0.51, 0.86, 0.70),
-        ControlTarget.CLEAR_BALL_BUTTON to NormalizedBounds(0.82, 0.44, 0.94, 0.64),
-        ControlTarget.PASS_BUTTON to NormalizedBounds(0.70, 0.70, 0.80, 0.91),
-        ControlTarget.SPRINT_BUTTON to NormalizedBounds(0.82, 0.66, 0.94, 0.92)
+        ControlTarget.THROUGH_BALL_BUTTON to NormalizedBounds(0.75, 0.54, 0.85, 0.77),
+        ControlTarget.CLEAR_BALL_BUTTON to NormalizedBounds(0.84, 0.50, 0.95, 0.69),
+        ControlTarget.PASS_BUTTON to NormalizedBounds(0.73, 0.75, 0.83, 0.99),
+        ControlTarget.SPRINT_BUTTON to NormalizedBounds(0.84, 0.70, 0.95, 0.95)
     )
 
     fun isCompatibleLandscape(width: Int, height: Int, tolerance: Double = 0.12): Boolean {
