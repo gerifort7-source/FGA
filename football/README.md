@@ -2,35 +2,43 @@
 
 This module is the first game-specific layer being added on top of FGA's Android infrastructure.
 
-## Scope of this increment
+## Implemented foundation
 
 - Defines explicit FC Mobile modes: Head-to-Head, VS Attack and Manager.
 - Classifies high-level match phases from semantic screen signals.
-- Accepts normalized observations from a future OpenCV vision adapter.
+- Accepts normalized observations from a future gameplay-state vision adapter.
 - Produces conservative action proposals using a pure Kotlin decision engine.
 - Models tap, hold, directional swipe and virtual-joystick movement as separate input types.
-- Converts a sufficiently confident arrow hint on a control into a directional swipe command.
+- Converts a sufficiently confident arrow hint into a directional swipe; ambiguous hints fall back to tap.
 - Dispatches normalized gesture commands through FGA's existing Accessibility and Shizuku gesture backends.
-- Includes an OpenCV template-matching detector for calibrated button and directional-arrow templates.
+- Adds long-press support to both Android gesture backends.
+- Adds an OpenCV template-matching detector for calibrated button and directional-arrow templates.
 - Includes unit tests for decision rules and gesture planning.
 
 ## Gesture model
 
-The future vision layer must identify the control region and, where present, the arrow direction. A directional arrow is not treated as decoration: if its recognition confidence passes the configured threshold, the planner emits a swipe in that direction. A weak or ambiguous arrow falls back to a normal tap rather than guessing.
+`FootballTemplateDetector` matches button templates against a captured frame. Optional arrow templates are checked inside the matched button region. A detected control is returned with normalized center and size, plus an optional directional hint.
 
-The virtual joystick is handled as a continuous movement command, not as a button tap. The Android input adapter must later translate this semantic command into a calibrated touch path and release it safely. Hold duration is explicit; it is not guessed from a screenshot.
+`ControlGesturePlanner` converts that observation into a semantic command. `FootballGestureExecutor` maps normalized coordinates to the supplied display dimensions and calls FGA's existing gesture service. Button swipes use the detected button center and bounds. Joystick movement requires an explicit direction; without one, the planner returns `NO_OP` rather than guessing. The supplied screen dimensions must match the coordinate space used by the screenshot capture.
 
-## Deliberate boundaries
+Templates must be captured from the actual FC Mobile version and the user's control layout. No fixed button positions or screen dimensions are hard-coded. The detector is a template-matching first pass; it is not yet a complete ball/player/field perception system.
 
-This increment does **not** yet inspect pixels, recognize FC Mobile controls, dispatch Android gestures, or run matches unattended. The original FGA services are still configured around FGO package detection and FGO automation scripts. Those integrations must be adapted separately and tested on the target OnePlus Nord 4.
+## Remaining integration work
 
-The decision and gesture-planning layers are Android-free so their behavior can be tested without a device. A later vision adapter will convert captured frames into ScreenSignals, MatchObservation and detected control hints; a separate Android control adapter will map approved commands to calibrated screen controls.
+- Load and manage user-calibrated FC Mobile button and arrow templates.
+- Connect the screenshot capture loop to `FootballTemplateDetector`.
+- Add FC Mobile foreground-app recognition without breaking the existing FGO workflows.
+- Build the gameplay-state detector for ball, player positions, possession, pitch zones and match phase.
+- Connect observations to the decision engine and apply confidence gates before dispatch.
+- Test capture, gesture timing, rotation and coordinate calibration on the OnePlus Nord 4.
+
+The original FGA scripts remain FGO-specific. This branch does not yet run a complete FC Mobile match autonomously, and no APK has been verified on a device.
 
 ## Safety and reliability
 
-- Unknown screen state or possession resolves to WAIT.
+- Unknown screen state or possession resolves to `WAIT`.
 - Unknown controls are not assigned guessed coordinates.
 - Ambiguous arrow recognition does not trigger a directional swipe.
+- A joystick command without an explicit direction resolves to `NO_OP`.
 - No action is proposed outside active play.
 - The engine never starts a match or navigates menus.
-- Screen coordinates and action durations are not guessed in this module.
