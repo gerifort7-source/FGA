@@ -7,7 +7,7 @@ class ControlGesturePlannerTest {
     private val planner = ControlGesturePlanner()
 
     @Test
-    fun directionalArrowProducesSwipeInsteadOfTap() {
+    fun arrowMarkerAloneDoesNotTriggerSwipe() {
         val control = DetectedControl(
             target = ControlTarget.SKILL_BUTTON,
             centerX = 0.8,
@@ -17,12 +17,24 @@ class ControlGesturePlannerTest {
             directionalHint = DirectionalHint(SwipeDirection.UP_RIGHT, 0.92)
         )
 
-        val command = planner.plan(control)
-
-        assertEquals(GestureType.SWIPE, command.gesture)
-        assertEquals(SwipeDirection.UP_RIGHT, command.direction)
+        assertEquals(GestureType.TAP, planner.plan(control).gesture)
     }
 
+    @Test
+    fun explicitDirectionalIntentProducesSwipe() {
+        val control = DetectedControl(
+            target = ControlTarget.PASS_BUTTON,
+            centerX = 0.7,
+            centerY = 0.8,
+            width = 0.1,
+            height = 0.1,
+            directionalHint = DirectionalHint(SwipeDirection.LEFT, 0.4)
+        )
+
+        val command = planner.plan(control, requestedDirection = SwipeDirection.UP)
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.UP, command.direction)
+    }
     @Test
     fun weakArrowHintFallsBackToTap() {
         val control = DetectedControl(
