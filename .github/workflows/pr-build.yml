@@ -1,6 +1,9 @@
 name: PR Build
 
 on:
+  push:
+    branches:
+      - original-fga-apk
   pull_request:
     paths-ignore:
       - '.idea/**'
