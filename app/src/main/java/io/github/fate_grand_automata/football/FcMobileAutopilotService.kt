@@ -1,0 +1,229 @@
+package io.github.fate_grand_automata.football
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.fate_grand_automata.R
+import io.github.fate_grand_automata.accessibility.AccessibilityGestures
+import io.github.fate_grand_automata.accessibility.TapperService
+import io.github.fate_grand_automata.imaging.FootballHudScanner
+import io.github.fate_grand_automata.imaging.FootballObjectTemplateDetector
+import io.github.fate_grand_automata.imaging.FootballScreenSignalDetector
+import io.github.fate_grand_automata.imaging.FootballTemplateDetector
+import io.github.fate_grand_automata.runner.ScriptRunnerService
+import io.github.fate_grand_automata.runner.ScreenshotServiceHolder
+import io.github.fate_grand_automata.util.DisplayHelper
+import io.github.fate_grand_automata.util.makeLandscape
+import io.github.lib_automata.ColorManager
+import io.github.lib_automata.ScreenshotService
+import timber.log.Timber
+import javax.inject.Inject
+
+/**
+ * Foreground runtime for FC Mobile. It waits for the game package to become foreground,
+ * then runs the calibrated vision/decision/gesture loop. Leaving the game stops the loop.
+ */
+@AndroidEntryPoint
+class FcMobileAutopilotService : Service() {
+    @Inject lateinit var screenshotServiceHolder: ScreenshotServiceHolder
+    @Inject lateinit var accessibilityGestures: AccessibilityGestures
+    @Inject lateinit var displayHelper: DisplayHelper
+    @Inject lateinit var colorManager: ColorManager
+
+    private var profile: LoadedFootballProfile? = null
+    private var loop: FootballAutopilotLoop? = null
+    private var lastStatusUpdate = 0L
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (loop != null) return START_NOT_STICKY
+
+        try {
+            startForegroundNotification()
+            val projectionData = intent?.projectionData()
+                ?: error("Android screen-capture permission is missing")
+            ScriptRunnerService.mediaProjectionToken = projectionData
+            screenshotServiceHolder.prepareScreenshotService()
+            ScriptRunnerService.mediaProjectionToken = null
+
+            val capture = requireNotNull(screenshotServiceHolder.screenshotService) {
+                "Android screenshot service could not be initialized"
+            }
+            check(TapperService.instance != null) {
+                "Enable the FC Mobile Assistant accessibility service in Android settings"
+            }
+
+            profile = FootballAutopilotProfileRepository.load(this, colorManager)
+            startLoop(capture, profile!!)
+            setStatus("Автопилот вооружён. Откройте FC Mobile — управление начнётся только в игре.")
+        } catch (error: Throwable) {
+            Timber.e(error, "FC Mobile autopilot could not start")
+            setStatus("Не удалось запустить: ${error.message ?: error.javaClass.simpleName}")
+            stopSelf()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun startLoop(capture: ScreenshotService, loaded: LoadedFootballProfile) {
+        val screen = displayHelper.metrics.makeLandscape()
+        val executor = FootballGestureExecutor(
+            gestures = accessibilityGestures,
+            screenWidth = screen.widthPixels,
+            screenHeight = screen.heightPixels
+        )
+        val scanner = FootballHudScanner(
+            screenshots = capture,
+            detector = FootballTemplateDetector(),
+            templates = loaded.controls,
+            objectDetector = FootballObjectTemplateDetector(),
+            objectTemplates = loaded.objects,
+            signalDetector = FootballScreenSignalDetector(),
+            signalTemplates = loaded.signals
+        )
+        val observer = FootballMatchObserver(
+            scanner = scanner,
+            observationBuilder = io.github.fate_grand_automata.football.FootballObservationBuilder()
+        )
+        val controller = FootballMatchController(observer)
+        loop = FootballAutopilotLoop(
+            controller = controller,
+            executor = executor,
+            mode = loaded.mode,
+            pitch = loaded.pitch,
+            attackDirection = loaded.attackDirection,
+            isGameForeground = { TapperService.instance?.detectedFcMobile == true },
+            onDecision = { decision, submitted ->
+                val now = System.currentTimeMillis()
+                if (now - lastStatusUpdate >= STATUS_UPDATE_INTERVAL_MS) {
+                    lastStatusUpdate = now
+                    val phase = decision.frame.phase.name
+                    val action = decision.intent.action.name
+                    setStatus("FC Mobile: $phase · $action" + if (submitted) " · действие отправлено" else " · ожидание")
+                }
+            },
+            onError = { error ->
+                Timber.e(error, "FC Mobile frame processing failed; current frame skipped")
+            }
+        ).also { check(it.start()) { "Autopilot loop is already running" } }
+    }
+
+    private fun startForegroundNotification() {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    "FC Mobile Autopilot",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "FC Mobile automation status"
+                    setShowBadge(false)
+                }
+            )
+        }
+
+        val stopIntent = Intent(this, FcMobileAutopilotService::class.java).setAction(ACTION_STOP)
+        val stopPendingIntent = PendingIntent.getService(
+            this,
+            1,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.notification_icon)
+            .setContentTitle("FC Mobile Assistant")
+            .setContentText("Подготовка автопилота")
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(R.drawable.ic_close, "Остановить", stopPendingIntent)
+            .build()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun setStatus(message: String) {
+        getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .edit()
+            .putString(KEY_STATUS, message)
+            .apply()
+
+        val manager = getSystemService(NotificationManager::class.java)
+        val stopIntent = Intent(this, FcMobileAutopilotService::class.java).setAction(ACTION_STOP)
+        val stopPendingIntent = PendingIntent.getService(
+            this,
+            1,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.mipmap.notification_icon)
+            .setContentTitle("FC Mobile Assistant")
+            .setContentText(message)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(R.drawable.ic_close, "Остановить", stopPendingIntent)
+            .build()
+        manager.notify(NOTIFICATION_ID, notification)
+    }
+
+    override fun onDestroy() {
+        loop?.close()
+        loop = null
+        profile?.close()
+        profile = null
+        screenshotServiceHolder.close()
+        super.onDestroy()
+    }
+
+    private fun Intent.projectionData(): Intent? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getParcelableExtra(EXTRA_PROJECTION_DATA, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            getParcelableExtra(EXTRA_PROJECTION_DATA)
+        }
+    }
+
+    companion object {
+        const val ACTION_START = "io.github.fate_grand_automata.fc_mobile.START"
+        const val ACTION_STOP = "io.github.fate_grand_automata.fc_mobile.STOP"
+        const val EXTRA_PROJECTION_DATA = "projection_data"
+        const val CHANNEL_ID = "fc_mobile_autopilot"
+        const val NOTIFICATION_ID = 7732
+        const val PREFERENCES = "fc_mobile_autopilot"
+        const val KEY_STATUS = "status"
+        const val STATUS_UPDATE_INTERVAL_MS = 1_500L
+
+        fun start(context: android.content.Context, projectionData: Intent) {
+            val serviceIntent = Intent(context, FcMobileAutopilotService::class.java)
+                .setAction(ACTION_START)
+                .putExtra(EXTRA_PROJECTION_DATA, projectionData)
+            androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
+        }
+
+        fun stop(context: android.content.Context) {
+            context.startService(Intent(context, FcMobileAutopilotService::class.java).setAction(ACTION_STOP))
+        }
+    }
+}
