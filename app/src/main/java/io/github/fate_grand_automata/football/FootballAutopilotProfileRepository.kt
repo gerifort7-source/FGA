@@ -163,7 +163,13 @@ object FootballAutopilotProfileRepository {
                 )
             }
 
-            val pitch = parseBounds(json.getJSONObject("pitch"))
+            val pitchJson = json.getJSONObject("pitch")
+            val pitch = PitchBounds(
+                left = pitchJson.getDouble("left"),
+                top = pitchJson.getDouble("top"),
+                right = pitchJson.getDouble("right"),
+                bottom = pitchJson.getDouble("bottom")
+            )
             val penaltyArea = parseBounds(json.getJSONObject("penaltyArea"))
             val preferredGoalZone = json.optJSONObject("preferredGoalZone")?.let(::parseBounds)
 
