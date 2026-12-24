@@ -95,7 +95,13 @@ class FcMobileAutopilotService : Service() {
             scanner = scanner,
             observationBuilder = io.github.fate_grand_automata.football.FootballObservationBuilder()
         )
-        val controller = FootballMatchController(observer)
+        val cornerController = FootballCornerKickController(gestureExecutor = executor)
+        val controller = FootballMatchController(
+            observer = observer,
+            cornerKickController = cornerController,
+            cornerPenaltyArea = loaded.penaltyArea,
+            cornerPreferredGoalZone = loaded.preferredGoalZone
+        )
         loop = FootballAutopilotLoop(
             controller = controller,
             executor = executor,
