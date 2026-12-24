@@ -24,7 +24,10 @@ class FootballActionMapperTest {
         val command = mapper.map(
             intent = ActionIntent(GameAction.FINESSE_SHOT, 0.9, "Curled shot selected"),
             detectedControls = listOf(
-                DetectedControl(ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1)
+                DetectedControl(
+                    ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1,
+                    directionalHints = mapOf(SwipeDirection.DOWN to 0.94)
+                )
             )
         )
 
@@ -38,7 +41,10 @@ class FootballActionMapperTest {
         val command = mapper.map(
             intent = ActionIntent(GameAction.LOB_PASS, 0.9, "Lob pass selected"),
             detectedControls = listOf(
-                DetectedControl(ControlTarget.PASS_BUTTON, 0.85, 0.8, 0.1, 0.1)
+                DetectedControl(
+                    ControlTarget.PASS_BUTTON, 0.85, 0.8, 0.1, 0.1,
+                    directionalHints = mapOf(SwipeDirection.UP to 0.92)
+                )
             )
         )
 
@@ -76,6 +82,20 @@ class FootballActionMapperTest {
         assertEquals(GestureType.NO_OP, missingDirection.gesture)
         assertEquals(GestureType.JOYSTICK_MOVE, withDirection.gesture)
         assertEquals(SwipeDirection.UP_RIGHT, withDirection.direction)
+    }
+
+    @Test
+    fun carryBallFallsBackToCalibratedSprintHoldWhenJoystickIsAbsent() {
+        val command = mapper.map(
+            ActionIntent(GameAction.CARRY_BALL, 0.9, "Move forward"),
+            listOf(
+                DetectedControl(ControlTarget.SPRINT_BUTTON, 0.9, 0.8, 0.1, 0.1)
+            )
+        )
+
+        assertEquals(ControlTarget.SPRINT_BUTTON, command.target)
+        assertEquals(GestureType.HOLD, command.gesture)
+        assertEquals(400L, command.holdDurationMs)
     }
 
     @Test
