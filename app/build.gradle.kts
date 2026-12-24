@@ -76,6 +76,15 @@ android {
                 abiFilters.add("arm64-v8a")
             }
         }
+
+        // Separate installable FC Mobile companion app. Original FGA remains unchanged.
+        create("fcMobile") {
+            initWith(getByName("ci"))
+            applicationIdSuffix = ".fcmobile"
+            versionNameSuffix = "-fcmobile"
+            resValue("string", "app_name", "FC Mobile Assistant")
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     lint {
         abortOnError = false
