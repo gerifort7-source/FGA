@@ -52,3 +52,8 @@ The original FGA scripts remain FGO-specific. This branch does not yet run a com
 - A joystick command without an explicit direction resolves to `NO_OP`.
 - No action is proposed outside active play.
 - The engine never starts a match or navigates menus.
+
+
+## Gameplay research
+
+See [FC Mobile 27 gameplay research](FC_MOBILE_GAMEPLAY_RESEARCH.md) for sourced mode differences, control/gesture semantics, set-piece behavior, current-season gameplay changes, Android capture constraints and implementation status.
