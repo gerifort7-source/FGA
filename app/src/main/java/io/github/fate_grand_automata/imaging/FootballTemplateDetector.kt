@@ -72,10 +72,13 @@ class FootballTemplateDetector(
                 frame.crop(arrowSearchRegion).use { arrowCrop ->
                     template.arrowTemplates.mapNotNull { (direction, arrowPattern) ->
                         arrowCrop.findBestMatch(arrowPattern, arrowThreshold)
-                            ?.let { DirectionalHint(direction, it.score) }
-                    }.maxByOrNull { it.confidence }
+                            ?.let { direction to it.score }
+                    }.toMap()
                 }
             }
+
+            val bestArrowHint = arrowHint.maxByOrNull { it.value }
+                ?.let { (direction, confidence) -> DirectionalHint(direction, confidence) }
 
             DetectedControl(
                 target = template.target,
@@ -83,7 +86,8 @@ class FootballTemplateDetector(
                 centerY = matchedRegion.center.y.toDouble() / frame.height,
                 width = matchedRegion.width.toDouble() / frame.width,
                 height = matchedRegion.height.toDouble() / frame.height,
-                directionalHint = arrowHint
+                directionalHint = bestArrowHint,
+                directionalHints = arrowHint
             )
         }
     }
