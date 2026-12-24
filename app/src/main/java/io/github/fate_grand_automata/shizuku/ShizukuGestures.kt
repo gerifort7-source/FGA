@@ -71,7 +71,7 @@ class ShizukuGestures @Inject constructor(
     }
 
     override fun hold(location: Location, durationMs: Long) {
-        require(durationMs > 0) { "Hold duration must be positive" }
+        require(durationMs in 1L..60_000L) { "Hold duration must be between 1 and 60000 ms" }
         Timber.d("hold $location for ${durationMs}ms")
         val downTime = SystemClock.uptimeMillis()
         touch(MotionEvent.ACTION_DOWN, location, downTime)
