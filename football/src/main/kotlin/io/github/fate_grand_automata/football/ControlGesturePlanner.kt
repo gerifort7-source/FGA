@@ -23,7 +23,8 @@ enum class GestureType {
     TAP,
     HOLD,
     SWIPE,
-    JOYSTICK_MOVE
+    JOYSTICK_MOVE,
+    NO_OP
 }
 
 enum class SwipeDirection {
@@ -78,8 +79,8 @@ data class TouchCommand(
 ) {
     init {
         require(confidence in 0.0..1.0)
-        require((gesture == GestureType.SWIPE) == (direction != null)) {
-            "Only SWIPE commands must have a direction"
+        require((gesture == GestureType.SWIPE || gesture == GestureType.JOYSTICK_MOVE) == (direction != null)) {
+            "SWIPE and JOYSTICK_MOVE commands must have a direction"
         }
         require(holdDurationMs == null || holdDurationMs > 0)
         require(gesture == GestureType.HOLD || holdDurationMs == null) {
@@ -95,10 +96,14 @@ class ControlGesturePlanner(
         require(minimumArrowConfidence in 0.0..1.0)
     }
 
-    fun plan(control: DetectedControl, requestedHoldMs: Long? = null): TouchCommand {
+    fun plan(
+        control: DetectedControl,
+        requestedHoldMs: Long? = null,
+        joystickDirection: SwipeDirection? = null
+    ): TouchCommand {
         if (control.target == ControlTarget.UNKNOWN) {
             return TouchCommand(
-                ControlTarget.UNKNOWN, GestureType.TAP,
+                ControlTarget.UNKNOWN, GestureType.NO_OP,
                 confidence = 0.0, reason = "Unknown control; do not infer coordinates"
             )
         }
@@ -113,10 +118,17 @@ class ControlGesturePlanner(
         }
 
         if (control.target == ControlTarget.VIRTUAL_JOYSTICK) {
-            return TouchCommand(
-                control.target, GestureType.JOYSTICK_MOVE,
-                confidence = 0.8, reason = "Move within calibrated virtual joystick area"
-            )
+            return if (joystickDirection == null) {
+                TouchCommand(
+                    control.target, GestureType.NO_OP,
+                    confidence = 0.0, reason = "Joystick direction is not specified"
+                )
+            } else {
+                TouchCommand(
+                    control.target, GestureType.JOYSTICK_MOVE, direction = joystickDirection,
+                    confidence = 0.8, reason = "Move within calibrated virtual joystick area"
+                )
+            }
         }
 
         if (requestedHoldMs != null && requestedHoldMs > 0) {
