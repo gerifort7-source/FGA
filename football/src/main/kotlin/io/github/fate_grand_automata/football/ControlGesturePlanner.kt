@@ -109,7 +109,9 @@ class ControlGesturePlanner(
         }
 
         val hint = control.directionalHint
-        if (hint != null && hint.confidence >= minimumArrowConfidence) {
+        if (control.target != ControlTarget.VIRTUAL_JOYSTICK &&
+            hint != null && hint.confidence >= minimumArrowConfidence
+        ) {
             return TouchCommand(
                 control.target, GestureType.SWIPE, direction = hint.direction,
                 confidence = hint.confidence,
@@ -118,24 +120,34 @@ class ControlGesturePlanner(
         }
 
         if (control.target == ControlTarget.VIRTUAL_JOYSTICK) {
-            return if (joystickDirection == null) {
+            val direction = joystickDirection
+                ?: hint?.takeIf { it.confidence >= minimumArrowConfidence }?.direction
+            return if (direction == null) {
                 TouchCommand(
                     control.target, GestureType.NO_OP,
                     confidence = 0.0, reason = "Joystick direction is not specified"
                 )
             } else {
                 TouchCommand(
-                    control.target, GestureType.JOYSTICK_MOVE, direction = joystickDirection,
-                    confidence = 0.8, reason = "Move within calibrated virtual joystick area"
+                    control.target, GestureType.JOYSTICK_MOVE, direction = direction,
+                    confidence = maxOf(0.8, hint?.confidence ?: 0.0),
+                    reason = "Move within calibrated virtual joystick area"
                 )
             }
         }
 
-        if (requestedHoldMs != null && requestedHoldMs > 0) {
-            return TouchCommand(
-                control.target, GestureType.HOLD, holdDurationMs = requestedHoldMs,
-                confidence = 0.75, reason = "Requested hold gesture"
-            )
+        if (requestedHoldMs != null) {
+            return if (requestedHoldMs in 1L..60_000L) {
+                TouchCommand(
+                    control.target, GestureType.HOLD, holdDurationMs = requestedHoldMs,
+                    confidence = 0.75, reason = "Requested hold gesture"
+                )
+            } else {
+                TouchCommand(
+                    control.target, GestureType.NO_OP,
+                    confidence = 0.0, reason = "Hold duration is outside the supported range"
+                )
+            }
         }
 
         return TouchCommand(
