@@ -46,6 +46,7 @@ dependencyResolutionManagement {
 }
 
 include(":prefs")
+include(":football")
 include(":scripts")
 include(":libautomata")
 include(":app")
