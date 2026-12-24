@@ -44,6 +44,20 @@ class FootballDecisionEngineTest {
     }
 
     @Test
+    fun clearsBallWhenPlayerHasPossessionUnderOwnGoalPressure() {
+        val result = engine.decide(
+            FootballMode.HEAD_TO_HEAD,
+            MatchObservation(
+                phase = MatchPhase.IN_PLAY,
+                possession = Possession.PLAYER,
+                pressure = 0.8,
+                nearOwnGoal = true
+            )
+        )
+        assertEquals(GameAction.CLEAR_BALL, result.action)
+    }
+
+    @Test
     fun managerModeNeverIssuesDirectPlayerControls() {
         val result = engine.decide(
             FootballMode.MANAGER,
