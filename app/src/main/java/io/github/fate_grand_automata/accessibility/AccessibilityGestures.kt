@@ -151,6 +151,14 @@ class AccessibilityGestures @Inject constructor(
         wait(gesturePrefs.clickWaitTime)
     }
 
+    override fun hold(location: Location, durationMs: Long) = runBlocking {
+        require(durationMs > 0) { "Hold duration must be positive" }
+        val path = Path().moveTo(location)
+        val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
+        Timber.d("hold $location for ${durationMs}ms")
+        performGesture(stroke)
+    }
+
     private suspend fun performGesture(StrokeDesc: GestureDescription.StrokeDescription): Boolean =
         suspendCancellableCoroutine {
             val gestureDesc = GestureDescription.Builder()
