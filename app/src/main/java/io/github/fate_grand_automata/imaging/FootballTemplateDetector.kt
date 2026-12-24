@@ -35,7 +35,9 @@ class FootballTemplateDetector(
         require(frame.width > 0 && frame.height > 0) { "Screenshot frame is empty" }
 
         return templates.mapNotNull { template ->
-            val search = template.searchRegion
+            val search = template.searchRegion?.takeIf {
+                FcMobileLandscapeProfile.isCompatibleLandscape(frame.width, frame.height)
+            }
             val matchedRegion = if (search == null) {
                 frame.findBestMatch(template.button, buttonThreshold)?.region
             } else {
