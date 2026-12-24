@@ -103,6 +103,7 @@ dependencies {
     implementation(project(":libautomata"))
     implementation(project(":scripts"))
     implementation(project(":prefs"))
+    implementation(project(":football"))
 
     implementation(libs.kotlin.stdlib)
 
