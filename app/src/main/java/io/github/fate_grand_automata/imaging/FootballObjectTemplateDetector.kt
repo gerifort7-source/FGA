@@ -47,11 +47,14 @@ class FootballObjectTemplateDetector(
         require(frame.width > 0 && frame.height > 0) { "Screenshot frame is empty" }
 
         return templates.flatMap { template ->
-            // Consume the sequence fully so the OpenCV matcher can release its result Mat.
-            frame.findMatches(template.pattern, template.minimumSimilarity)
-                .toList()
-                .sortedByDescending { it.score }
-                .take(maximumDetectionsPerTemplate)
+            val matches = if (frame is DroidCvPattern) {
+                frame.findMatches(template.pattern, template.minimumSimilarity, maximumDetectionsPerTemplate).toList()
+            } else {
+                frame.findMatches(template.pattern, template.minimumSimilarity)
+                    .toList()
+                    .take(maximumDetectionsPerTemplate)
+            }
+            matches.sortedByDescending { it.score }
                 .map { match ->
                     val region = match.region
                     FootballObjectDetection(
