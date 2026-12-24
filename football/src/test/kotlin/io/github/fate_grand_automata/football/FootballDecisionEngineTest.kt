@@ -44,6 +44,24 @@ class FootballDecisionEngineTest {
     }
 
     @Test
+    fun managerModeNeverIssuesDirectPlayerControls() {
+        val result = engine.decide(
+            FootballMode.MANAGER,
+            MatchObservation(MatchPhase.IN_PLAY, Possession.PLAYER, attackProgress = 0.9)
+        )
+        assertEquals(GameAction.WAIT, result.action)
+    }
+
+    @Test
+    fun vsAttackDoesNotIssueH2hDefensiveControls() {
+        val result = engine.decide(
+            FootballMode.VS_ATTACK,
+            MatchObservation(MatchPhase.IN_PLAY, Possession.OPPONENT, opponentThreat = 0.9)
+        )
+        assertEquals(GameAction.WAIT, result.action)
+    }
+
+    @Test
     fun ambiguousPossessionFailsSafe() {
         val result = engine.decide(
             FootballMode.MANAGER,
