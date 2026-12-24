@@ -19,7 +19,8 @@ data class FootballControlTemplate(
     val target: ControlTarget,
     val button: Pattern,
     val arrowTemplates: Map<SwipeDirection, Pattern> = emptyMap(),
-    val searchRegion: NormalizedBounds? = FcMobileLandscapeProfile.searchRegion(target)
+    val searchRegion: NormalizedBounds? = FcMobileLandscapeProfile.searchRegion(target),
+    val minimumSimilarity: Double = 0.82
 )
 
 class FootballTemplateDetector(
@@ -35,11 +36,12 @@ class FootballTemplateDetector(
         require(frame.width > 0 && frame.height > 0) { "Screenshot frame is empty" }
 
         return templates.mapNotNull { template ->
+            require(template.minimumSimilarity in 0.0..1.0)
             val search = template.searchRegion?.takeIf {
                 FcMobileLandscapeProfile.isCompatibleLandscape(frame.width, frame.height)
             }
             val matchedRegion = if (search == null) {
-                frame.findBestMatch(template.button, buttonThreshold)?.region
+                frame.findBestMatch(template.button, template.minimumSimilarity)?.region
             } else {
                 val x = (search.left * frame.width).toInt().coerceIn(0, frame.width - 1)
                 val y = (search.top * frame.height).toInt().coerceIn(0, frame.height - 1)
@@ -47,7 +49,7 @@ class FootballTemplateDetector(
                 val bottom = (search.bottom * frame.height).toInt().coerceIn(y + 1, frame.height)
                 val searchRect = Region(x, y, right - x, bottom - y)
                 frame.crop(searchRect).use { crop ->
-                    val local = crop.findBestMatch(template.button, buttonThreshold)?.region
+                    val local = crop.findBestMatch(template.button, template.minimumSimilarity)?.region
                     local?.let { Region(x + it.x, y + it.y, it.width, it.height) }
                 }
             } ?: return@mapNotNull null
