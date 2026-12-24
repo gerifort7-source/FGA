@@ -16,6 +16,7 @@ This module is the first game-specific layer being added on top of FGA's Android
 - Adds bounded multi-match templates for the ball, controlled player, teammates and opponents.
 - Connects FGA's screenshot service to the detectors through a one-frame HUD scanner.
 - Converts normalized entity detections into a first-pass match observation using calibrated pitch bounds and attack direction.
+- Adds a frame observer that connects capture, detection and tactical observation for one frame.
 - Includes unit tests for decision rules and gesture planning.
 
 ## Gesture model
