@@ -21,25 +21,39 @@ class FootballActionMapper(
             return noOp(ControlTarget.UNKNOWN, "Action is WAIT or below the dispatch confidence threshold")
         }
 
-        val target = when (intent.action) {
-            GameAction.CARRY_BALL, GameAction.CHASE_BALL -> ControlTarget.VIRTUAL_JOYSTICK
-            GameAction.PASS -> ControlTarget.PASS_BUTTON
-            GameAction.THROUGH_BALL -> ControlTarget.THROUGH_BALL_BUTTON
-            GameAction.SHOOT -> ControlTarget.SHOOT_BUTTON
-            GameAction.SPRINT -> ControlTarget.SPRINT_BUTTON
-            GameAction.SWITCH_PLAYER -> ControlTarget.SWITCH_PLAYER_BUTTON
-            GameAction.CONTAIN -> ControlTarget.CONTAIN_BUTTON
-            GameAction.PRESS -> ControlTarget.PRESS_BUTTON
-            GameAction.TACKLE -> ControlTarget.TACKLE_BUTTON
-            GameAction.CLEAR_BALL -> ControlTarget.CLEAR_BALL_BUTTON
-            GameAction.WAIT -> ControlTarget.UNKNOWN
+        val targetAndDirection = when (intent.action) {
+            GameAction.CARRY_BALL, GameAction.CHASE_BALL -> ControlTarget.VIRTUAL_JOYSTICK to null
+            GameAction.PASS -> ControlTarget.PASS_BUTTON to null
+            GameAction.PASS_AND_GO -> ControlTarget.PASS_BUTTON to SwipeDirection.DOWN
+            GameAction.LOB_PASS -> ControlTarget.PASS_BUTTON to SwipeDirection.UP
+            GameAction.DRIVEN_PASS -> ControlTarget.PASS_BUTTON to SwipeDirection.RIGHT
+            GameAction.DRIVEN_LOB_PASS -> ControlTarget.PASS_BUTTON to SwipeDirection.LEFT
+            GameAction.THROUGH_BALL -> ControlTarget.THROUGH_BALL_BUTTON to null
+            GameAction.THROUGH_LOB, GameAction.TRIGGER_RUN ->
+                ControlTarget.THROUGH_BALL_BUTTON to SwipeDirection.UP
+            GameAction.LOW_CROSS -> ControlTarget.PASS_BUTTON to SwipeDirection.RIGHT
+            GameAction.GROUND_CROSS -> ControlTarget.PASS_BUTTON to SwipeDirection.LEFT
+            GameAction.SHOOT -> ControlTarget.SHOOT_BUTTON to null
+            GameAction.FINESSE_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.DOWN
+            GameAction.CHIP_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.UP
+            GameAction.FAKE_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.LEFT
+            GameAction.SPRINT -> ControlTarget.SPRINT_BUTTON to null
+            GameAction.SWITCH_PLAYER -> ControlTarget.SWITCH_PLAYER_BUTTON to null
+            GameAction.CONTAIN -> ControlTarget.CONTAIN_BUTTON to null
+            GameAction.PRESS, GameAction.SECOND_DEFENDER -> ControlTarget.PRESS_BUTTON to null
+            GameAction.TACKLE, GameAction.SLIDE_TACKLE -> ControlTarget.TACKLE_BUTTON to null
+            GameAction.CLEAR_BALL -> ControlTarget.CLEAR_BALL_BUTTON to null
+            GameAction.GK_RUSH, GameAction.WAIT -> ControlTarget.UNKNOWN to null
         }
+        val target = targetAndDirection.first
+        val requestedDirection = targetAndDirection.second
 
         val control = detectedControls.firstOrNull { it.target == target }
             ?: return noOp(target, "Required on-screen control was not detected")
 
         val planned = gesturePlanner.plan(
             control = control,
+            requestedDirection = requestedDirection,
             joystickDirection = if (target == ControlTarget.VIRTUAL_JOYSTICK) joystickDirection else null
         )
         if (planned.gesture == GestureType.NO_OP) return planned
