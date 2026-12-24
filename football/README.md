@@ -13,7 +13,9 @@ This module is the first game-specific layer being added on top of FGA's Android
 - Dispatches normalized gesture commands through FGA's existing Accessibility and Shizuku gesture backends.
 - Adds long-press support to both Android gesture backends.
 - Adds an OpenCV template-matching detector for calibrated button and directional-arrow templates.
-- Connects FGA's screenshot service to the detector through a one-frame HUD scanner.
+- Adds bounded multi-match templates for the ball, controlled player, teammates and opponents.
+- Connects FGA's screenshot service to the detectors through a one-frame HUD scanner.
+- Converts normalized entity detections into a first-pass match observation using calibrated pitch bounds and attack direction.
 - Includes unit tests for decision rules and gesture planning.
 
 ## Gesture model
@@ -22,14 +24,15 @@ This module is the first game-specific layer being added on top of FGA's Android
 
 `ControlGesturePlanner` converts that observation into a semantic command. `FootballGestureExecutor` maps normalized coordinates to the supplied display dimensions and calls FGA's existing gesture service. Button swipes use the detected button center and bounds. Joystick movement requires an explicit direction; without one, the planner returns `NO_OP` rather than guessing. The supplied screen dimensions must match the coordinate space used by the screenshot capture.
 
-Templates must be captured from the actual FC Mobile version and the user's control layout. No fixed button positions or screen dimensions are hard-coded. The detector is a template-matching first pass; it is not yet a complete ball/player/field perception system.
+Templates must be captured from the actual FC Mobile version and the user's control layout. No fixed button positions or screen dimensions are hard-coded. Ball/player location and possession are still template-based first-pass estimates; animated sprites, occlusion, camera zoom and overlapping players can cause missed or incorrect detections. Pitch bounds and attack direction must be calibrated for the current side and camera view.
 
 ## Remaining integration work
 
 - Load and manage user-calibrated FC Mobile button and arrow templates.
 - Connect the screenshot capture loop to `FootballTemplateDetector`.
 - Add FC Mobile foreground-app recognition without breaking the existing FGO workflows.
-- Build the gameplay-state detector for ball, player positions, possession, pitch zones and match phase.
+- Replace or augment template matching with robust tracking for animated ball/player sprites and occlusion.
+- Detect match phase and identify attack direction reliably after side changes.
 - Connect observations to the decision engine and apply confidence gates before dispatch.
 - Test capture, gesture timing, rotation and coordinate calibration on the OnePlus Nord 4.
 
