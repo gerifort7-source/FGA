@@ -14,6 +14,7 @@ enum class MatchPhase {
     UNKNOWN,
     MENU,
     KICKOFF,
+    CORNER_KICK,
     IN_PLAY,
     PAUSED,
     REPLAY,
@@ -65,6 +66,7 @@ data class ScreenSignals(
     val pausePanel: Boolean = false,
     val replayIndicator: Boolean = false,
     val kickoffOverlay: Boolean = false,
+    val cornerKickOverlay: Boolean = false,
     val matchClock: Boolean = false,
     val scoreboard: Boolean = false,
     val gameplayHud: Boolean = false
@@ -75,6 +77,7 @@ class ScreenPhaseClassifier {
         signals.resultPanel -> MatchPhase.RESULT
         signals.pausePanel -> MatchPhase.PAUSED
         signals.replayIndicator -> MatchPhase.REPLAY
+        signals.cornerKickOverlay -> MatchPhase.CORNER_KICK
         signals.kickoffOverlay -> MatchPhase.KICKOFF
         signals.gameplayHud && signals.matchClock && signals.scoreboard -> MatchPhase.IN_PLAY
         else -> MatchPhase.UNKNOWN
