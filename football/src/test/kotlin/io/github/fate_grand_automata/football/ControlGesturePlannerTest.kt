@@ -37,6 +37,22 @@ class ControlGesturePlannerTest {
         assertEquals(SwipeDirection.UP, command.direction)
     }
     @Test
+    fun explicitDirectionWorksOnShootControlWithoutArrowTemplates() {
+        val control = DetectedControl(
+            target = ControlTarget.CLEAR_BALL_BUTTON,
+            centerX = 0.88,
+            centerY = 0.6,
+            width = 0.08,
+            height = 0.16
+        )
+
+        val command = planner.plan(control, requestedDirection = SwipeDirection.RIGHT)
+
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.RIGHT, command.direction)
+    }
+
+    @Test
     fun requestedDirectionWithoutMatchingArrowFailsSafe() {
         val control = DetectedControl(
             target = ControlTarget.PASS_BUTTON,
