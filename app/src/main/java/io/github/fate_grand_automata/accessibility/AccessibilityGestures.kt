@@ -152,7 +152,7 @@ class AccessibilityGestures @Inject constructor(
     }
 
     override fun hold(location: Location, durationMs: Long) = runBlocking {
-        require(durationMs > 0) { "Hold duration must be positive" }
+        require(durationMs in 1L..60_000L) { "Hold duration must be between 1 and 60000 ms" }
         val path = Path().moveTo(location)
         val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
         Timber.d("hold $location for ${durationMs}ms")
