@@ -31,15 +31,29 @@ enum class GameAction {
     WAIT,
     CARRY_BALL,
     PASS,
+    PASS_AND_GO,
+    LOB_PASS,
+    DRIVEN_PASS,
+    DRIVEN_LOB_PASS,
     THROUGH_BALL,
+    THROUGH_LOB,
+    TRIGGER_RUN,
+    LOW_CROSS,
+    GROUND_CROSS,
     SHOOT,
+    FINESSE_SHOT,
+    CHIP_SHOT,
+    FAKE_SHOT,
     SPRINT,
     CHASE_BALL,
     SWITCH_PLAYER,
     CONTAIN,
     PRESS,
     TACKLE,
-    CLEAR_BALL
+    CLEAR_BALL,
+    SLIDE_TACKLE,
+    SECOND_DEFENDER,
+    GK_RUSH
 }
 
 /**
@@ -108,8 +122,24 @@ class FootballDecisionEngine(
     }
 
     fun decide(mode: FootballMode, observation: MatchObservation): ActionIntent {
+        if (mode == FootballMode.MANAGER) {
+            return ActionIntent(
+                GameAction.WAIT,
+                1.0,
+                "Manager Mode is an AI-simulated match; direct player controls are not used"
+            )
+        }
+
         if (observation.phase != MatchPhase.IN_PLAY) {
             return ActionIntent(GameAction.WAIT, 1.0, "Match is not in active play")
+        }
+
+        if (mode == FootballMode.VS_ATTACK && observation.possession == Possession.OPPONENT) {
+            return ActionIntent(
+                GameAction.WAIT,
+                1.0,
+                "VS Attack alternates attacking chances; do not issue H2H defensive controls"
+            )
         }
 
         return when (observation.possession) {
