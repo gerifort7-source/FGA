@@ -29,6 +29,18 @@ Use tight crops around the visual target. Avoid including changing score digits,
     "right": 0.94,
     "bottom": 0.92
   },
+  "penaltyArea": {
+    "left": 0.76,
+    "top": 0.28,
+    "right": 0.94,
+    "bottom": 0.72
+  },
+  "preferredGoalZone": {
+    "left": 0.84,
+    "top": 0.38,
+    "right": 0.94,
+    "bottom": 0.62
+  },
   "controls": [
     {"target": "VIRTUAL_JOYSTICK", "image": "controls/joystick.png"},
     {"target": "PASS_BUTTON", "image": "controls/pass.png",
@@ -51,15 +63,19 @@ Use tight crops around the visual target. Avoid including changing score digits,
     {"kind": "RESULT_PANEL", "image": "signals/result.png", "threshold": 0.84},
     {"kind": "REPLAY_INDICATOR", "image": "signals/replay.png", "threshold": 0.84},
     {"kind": "KICKOFF_OVERLAY", "image": "signals/kickoff.png", "threshold": 0.84},
-    {"kind": "CORNER_KICK_OVERLAY", "image": "signals/corner.png", "threshold": 0.84}
+    {"kind": "CORNER_KICK_OVERLAY", "image": "signals/corner.png", "threshold": 0.84},
+    {"kind": "FREE_KICK_OVERLAY", "image": "signals/free_kick.png", "threshold": 0.84},
+    {"kind": "PENALTY_OVERLAY", "image": "signals/penalty.png", "threshold": 0.84},
+    {"kind": "THROW_IN_OVERLAY", "image": "signals/throw_in.png", "threshold": 0.84},
+    {"kind": "GOAL_KICK_OVERLAY", "image": "signals/goal_kick.png", "threshold": 0.84}
   ]
 }
 ```
 
-All paths are relative to the ZIP root. Enums are case-sensitive. `mode` is one of `HEAD_TO_HEAD`, `VS_ATTACK`, `MANAGER`; `attackDirection` is one of `LEFT_TO_RIGHT`, `RIGHT_TO_LEFT`, `TOP_TO_BOTTOM`, `BOTTOM_TO_TOP`. Bounds must be normalized and have left < right, top < bottom.
+All paths are relative to the ZIP root. Enums are case-sensitive. `mode` is one of `HEAD_TO_HEAD`, `VS_ATTACK`, `MANAGER`; `attackDirection` is one of `LEFT_TO_RIGHT`, `RIGHT_TO_LEFT`, `TOP_TO_BOTTOM`, `BOTTOM_TO_TOP`. All bounds must be normalized and have left < right, top < bottom. The penaltyArea is required for automatic corner-target selection; preferredGoalZone is optional.
 
 ## Current limitations
 
 This profile format is a calibration interface, not a pre-trained model. The repository does not include FC Mobile screenshots/templates because they must match the installed game version and the user's HUD. Template matching can fail when sprites animate, overlap, rotate or change scale; do not lower confidence thresholds just to force actions.
 
-The current runtime supports the H2H-style observation/decision path and the existing VSA guardrails. Manager Mode intentionally emits no direct player controls. Corner state is detected, but automatic receiver selection is not yet wired into the live dispatcher. Free kicks, penalties, throw-ins and goal kicks are not automated in this runtime milestone. A successful APK build does not replace testing on the OnePlus Nord 4.
+The current runtime supports the H2H-style observation/decision path and the existing VSA guardrails. Manager Mode intentionally emits no direct player controls. Corner state is detected and uses the existing teammate/opponent candidate ranking to tap a clearly separated teammate inside the calibrated penalty area. Free kicks, penalties, throw-ins and goal kicks are recognized as distinct states and fail closed (no automatic swipe/action yet). A successful APK build does not replace testing on the OnePlus Nord 4.
