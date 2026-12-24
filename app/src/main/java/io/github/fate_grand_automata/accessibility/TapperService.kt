@@ -12,6 +12,8 @@ import timber.log.Timber
 
 class TapperService : AccessibilityService() {
     companion object {
+        const val FC_MOBILE_PACKAGE = "com.ea.gp.fifamobile"
+
         private val mServiceStarted = mutableStateOf(false)
         val serviceStarted: State<Boolean> = mServiceStarted
 
@@ -27,7 +29,7 @@ class TapperService : AccessibilityService() {
 
         // We only want events from FGO
         serviceInfo = serviceInfo.apply {
-            packageNames = GameServers.packageNames.keys.toTypedArray()
+            packageNames = (GameServers.packageNames.keys + FC_MOBILE_PACKAGE).toTypedArray()
         }
 
         instance = this
@@ -51,6 +53,10 @@ class TapperService : AccessibilityService() {
     var detectedFgoServer: GameServer? = null
         private set
 
+    /** Whether FC Mobile is currently the foreground game. */
+    var detectedFcMobile: Boolean = false
+        private set
+
     /**
      * This method is called on any subscribed [AccessibilityEvent] in tapper_service.xml.
      *
@@ -63,10 +69,15 @@ class TapperService : AccessibilityService() {
                 val foregroundAppName = event.packageName?.toString()
                     ?: return
 
-                GameServers.fromPackageName(foregroundAppName)?.let { server ->
-                    Timber.d("Detected FGO: $server")
-
-                    detectedFgoServer = server
+                detectedFcMobile = foregroundAppName == FC_MOBILE_PACKAGE
+                if (detectedFcMobile) {
+                    Timber.d("Detected FC Mobile foreground")
+                    detectedFgoServer = null
+                } else {
+                    GameServers.fromPackageName(foregroundAppName)?.let { server ->
+                        Timber.d("Detected FGO: $server")
+                        detectedFgoServer = server
+                    }
                 }
             }
 
