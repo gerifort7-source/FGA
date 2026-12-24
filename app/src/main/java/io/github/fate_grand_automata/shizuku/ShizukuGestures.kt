@@ -75,8 +75,11 @@ class ShizukuGestures @Inject constructor(
         Timber.d("hold $location for ${durationMs}ms")
         val downTime = SystemClock.uptimeMillis()
         touch(MotionEvent.ACTION_DOWN, location, downTime)
-        sleep(durationMs.milliseconds)
-        touch(MotionEvent.ACTION_UP, location, downTime)
+        try {
+            sleep(durationMs.milliseconds)
+        } finally {
+            touch(MotionEvent.ACTION_UP, location, downTime)
+        }
     }
 
     private fun touch(action: Int, location: Location, downTime: Long) {
