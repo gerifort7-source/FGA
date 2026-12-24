@@ -27,6 +27,7 @@ class FootballAutopilotLoop(
     private val onError: (Throwable) -> Unit = {}
 ) : Closeable {
     private val running = AtomicBoolean(false)
+    private val hasEnteredForeground = AtomicBoolean(false)
     private val scheduler: ScheduledExecutorService =
         Executors.newSingleThreadScheduledExecutor { runnable ->
             Thread(runnable, "fc-mobile-autopilot").apply { isDaemon = true }
@@ -71,9 +72,12 @@ class FootballAutopilotLoop(
         try {
             // Never send input to another app if the foreground changed between frames.
             if (!isGameForeground()) {
-                stop()
+                // Starting from the companion app is allowed: wait until the game opens.
+                // Once the game has been seen, leaving it stops automation permanently.
+                if (hasEnteredForeground.get()) stop()
                 return
             }
+            hasEnteredForeground.set(true)
 
             val decision = controller.analyzeFrame(mode, pitch, attackDirection)
 
