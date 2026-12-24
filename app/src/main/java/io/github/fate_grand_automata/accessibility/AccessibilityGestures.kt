@@ -157,6 +157,7 @@ class AccessibilityGestures @Inject constructor(
         val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
         Timber.d("hold $location for ${durationMs}ms")
         performGesture(stroke)
+        Unit
     }
 
     private suspend fun performGesture(StrokeDesc: GestureDescription.StrokeDescription): Boolean =
