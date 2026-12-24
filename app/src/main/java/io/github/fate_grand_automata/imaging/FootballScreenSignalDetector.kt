@@ -9,6 +9,10 @@ enum class FootballScreenSignalKind {
     REPLAY_INDICATOR,
     KICKOFF_OVERLAY,
     CORNER_KICK_OVERLAY,
+    FREE_KICK_OVERLAY,
+    PENALTY_OVERLAY,
+    THROW_IN_OVERLAY,
+    GOAL_KICK_OVERLAY,
     MATCH_CLOCK,
     SCOREBOARD,
     GAMEPLAY_HUD
@@ -42,6 +46,10 @@ class FootballScreenSignalDetector {
             replayIndicator = FootballScreenSignalKind.REPLAY_INDICATOR in detected,
             kickoffOverlay = FootballScreenSignalKind.KICKOFF_OVERLAY in detected,
             cornerKickOverlay = FootballScreenSignalKind.CORNER_KICK_OVERLAY in detected,
+            freeKickOverlay = FootballScreenSignalKind.FREE_KICK_OVERLAY in detected,
+            penaltyOverlay = FootballScreenSignalKind.PENALTY_OVERLAY in detected,
+            throwInOverlay = FootballScreenSignalKind.THROW_IN_OVERLAY in detected,
+            goalKickOverlay = FootballScreenSignalKind.GOAL_KICK_OVERLAY in detected,
             matchClock = FootballScreenSignalKind.MATCH_CLOCK in detected,
             scoreboard = FootballScreenSignalKind.SCOREBOARD in detected,
             gameplayHud = FootballScreenSignalKind.GAMEPLAY_HUD in detected
