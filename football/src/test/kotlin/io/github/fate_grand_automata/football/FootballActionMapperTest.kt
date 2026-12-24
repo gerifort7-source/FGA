@@ -20,18 +20,18 @@ class FootballActionMapperTest {
     }
 
     @Test
-    fun finesseShotMapsToDownwardSwipeOnShootButton() {
+    fun finesseShotMapsToDownwardSwipeOnContextualButton() {
         val command = mapper.map(
             intent = ActionIntent(GameAction.FINESSE_SHOT, 0.9, "Curled shot selected"),
             detectedControls = listOf(
                 DetectedControl(
-                    ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1,
+                    ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1,
                     directionalHints = mapOf(SwipeDirection.DOWN to 0.94)
                 )
             )
         )
 
-        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
+        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
         assertEquals(GestureType.SWIPE, command.gesture)
         assertEquals(SwipeDirection.DOWN, command.direction)
     }
@@ -60,7 +60,63 @@ class FootballActionMapperTest {
         )
 
         assertEquals(GestureType.NO_OP, command.gesture)
-        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
+        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+    }
+
+    @Test
+    fun standardShotUsesContextualButtonTap() {
+        val command = mapper.map(
+            ActionIntent(GameAction.SHOOT, 0.9, "Standard shot"),
+            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+        )
+
+        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+        assertEquals(GestureType.TAP, command.gesture)
+    }
+
+    @Test
+    fun chipShotUsesUpwardSwipeOnContextualButton() {
+        val command = mapper.map(
+            ActionIntent(GameAction.CHIP_SHOT, 0.9, "Chip shot"),
+            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+        )
+
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.UP, command.direction)
+    }
+
+    @Test
+    fun powerShotUsesRightwardSwipeOnContextualButton() {
+        val command = mapper.map(
+            ActionIntent(GameAction.POWER_SHOT, 0.9, "Power shot"),
+            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+        )
+
+        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.RIGHT, command.direction)
+    }
+
+    @Test
+    fun fakeShotRemainsSeparateFeintAction() {
+        val command = mapper.map(
+            ActionIntent(GameAction.FAKE_SHOT, 0.9, "Fake shot feint"),
+            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+        )
+
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.LEFT, command.direction)
+    }
+
+    @Test
+    fun defensiveClearUsesSameContextualButton() {
+        val command = mapper.map(
+            ActionIntent(GameAction.CLEAR_BALL, 0.9, "Clear danger"),
+            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+        )
+
+        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+        assertEquals(GestureType.TAP, command.gesture)
     }
 
     @Test
