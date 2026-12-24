@@ -10,6 +10,8 @@ This module is the first game-specific layer being added on top of FGA's Android
 - Produces conservative action proposals using a pure Kotlin decision engine.
 - Models tap, hold, directional swipe and virtual-joystick movement as separate input types.
 - Converts a sufficiently confident arrow hint on a control into a directional swipe command.
+- Dispatches normalized gesture commands through FGA's existing Accessibility and Shizuku gesture backends.
+- Includes an OpenCV template-matching detector for calibrated button and directional-arrow templates.
 - Includes unit tests for decision rules and gesture planning.
 
 ## Gesture model
