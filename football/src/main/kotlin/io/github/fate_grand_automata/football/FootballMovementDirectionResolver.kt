@@ -1,7 +1,6 @@
 package io.github.fate_grand_automata.football
 
 import kotlin.math.atan2
-import kotlin.math.roundToInt
 
 class FootballMovementDirectionResolver {
     fun resolve(
@@ -25,7 +24,7 @@ class FootballMovementDirectionResolver {
         if (dx == 0.0 && dy == 0.0) return null
 
         val sector = ((Math.toDegrees(atan2(dy, dx)) + 360.0 + 22.5) % 360.0 / 45.0)
-            .roundToInt() % 8
+            .toInt() % 8
         return when (sector) {
             0 -> SwipeDirection.RIGHT
             1 -> SwipeDirection.DOWN_RIGHT
