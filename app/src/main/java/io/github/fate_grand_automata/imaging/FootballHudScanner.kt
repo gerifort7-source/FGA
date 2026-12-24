@@ -30,13 +30,29 @@ class FootballHudScanner(
 ) {
     fun scan(): FootballHudScan {
         val frame = screenshots.takeScreenshot()
-        return FootballHudScan(
-            frameWidth = frame.width,
-            frameHeight = frame.height,
-            controls = detector.detect(frame, templates),
-            objects = objectDetector?.detect(frame, objectTemplates).orEmpty(),
-            screenSignals = signalDetector?.detect(frame, signalTemplates) ?: ScreenSignals()
-        )
+        return try {
+            val controls = detector.detect(frame, templates)
+            val detectedSignals = signalDetector?.detect(frame, signalTemplates) ?: ScreenSignals()
+            val activeControlCount = controls.count {
+                it.target in setOf(
+                    io.github.fate_grand_automata.football.ControlTarget.PASS_BUTTON,
+                    io.github.fate_grand_automata.football.ControlTarget.THROUGH_BALL_BUTTON,
+                    io.github.fate_grand_automata.football.ControlTarget.SPRINT_BUTTON,
+                    io.github.fate_grand_automata.football.ControlTarget.CLEAR_BALL_BUTTON
+                )
+            }
+            FootballHudScan(
+                frameWidth = frame.width,
+                frameHeight = frame.height,
+                controls = controls,
+                objects = objectDetector?.detect(frame, objectTemplates).orEmpty(),
+                screenSignals = detectedSignals.copy(
+                    gameplayHud = detectedSignals.gameplayHud || activeControlCount >= 3
+                )
+            )
+        } finally {
+            frame.close()
+        }
     }
 }
 
