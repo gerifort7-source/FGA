@@ -15,8 +15,9 @@ This module is the first game-specific layer being added on top of FGA's Android
 - Adds an OpenCV template-matching detector for calibrated button and directional-arrow templates.
 - Adds bounded multi-match templates for the ball, controlled player, teammates and opponents.
 - Connects FGA's screenshot service to the detectors through a one-frame HUD scanner.
+- Detects result, pause, replay, kickoff, clock, scoreboard and gameplay-HUD signals from templates.
 - Converts normalized entity detections into a first-pass match observation using calibrated pitch bounds and attack direction.
-- Adds a frame observer that connects capture, detection and tactical observation for one frame.
+- Adds a frame observer that connects capture, detection, match-phase classification and tactical observation for one frame.
 - Includes unit tests for decision rules and gesture planning.
 
 ## Gesture model
@@ -25,7 +26,7 @@ This module is the first game-specific layer being added on top of FGA's Android
 
 `ControlGesturePlanner` converts that observation into a semantic command. `FootballGestureExecutor` maps normalized coordinates to the supplied display dimensions and calls FGA's existing gesture service. Button swipes use the detected button center and bounds. Joystick movement requires an explicit direction; without one, the planner returns `NO_OP` rather than guessing. The supplied screen dimensions must match the coordinate space used by the screenshot capture.
 
-Templates must be captured from the actual FC Mobile version and the user's control layout. No fixed button positions or screen dimensions are hard-coded. Ball/player location and possession are still template-based first-pass estimates; animated sprites, occlusion, camera zoom and overlapping players can cause missed or incorrect detections. Pitch bounds and attack direction must be calibrated for the current side and camera view.
+Templates must be captured from the actual FC Mobile version and the user's control layout. No fixed button positions or screen dimensions are hard-coded. Ball/player location and possession are still template-based first-pass estimates; animated sprites, occlusion, camera zoom and overlapping players can cause missed or incorrect detections. Pitch bounds and attack direction must be calibrated for the current side and camera view. Match-phase signal templates also need to be calibrated; missing signals resolve to UNKNOWN rather than assuming active play.
 
 ## Remaining integration work
 
