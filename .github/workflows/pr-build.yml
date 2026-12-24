@@ -58,7 +58,13 @@ jobs:
         run: ./gradlew test
 
       - name: Build Android Package
-        run: ./gradlew assembleCi --parallel
+        run: ./gradlew assembleCi assembleFcMobile --parallel
+
+      - name: Upload standalone FC Mobile APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: FC-Mobile-Assistant-${{ github.run_number }}
+          path: app/build/outputs/apk/fcMobile/app-fcMobile.apk
     
       - name: Rename Artifacts
         run: |
