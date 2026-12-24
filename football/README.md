@@ -12,6 +12,7 @@ This module is the first game-specific layer being added on top of FGA's Android
 - Converts a sufficiently confident arrow hint into a directional swipe; ambiguous hints fall back to tap.
 - Dispatches normalized gesture commands through FGA's existing Accessibility and Shizuku gesture backends.
 - Adds long-press support to both Android gesture backends.
+- Recognizes FC Mobile's foreground package alongside the existing FGO packages without removing FGO detection.
 - Adds an OpenCV template-matching detector for calibrated button and directional-arrow templates.
 - Adds bounded multi-match templates for the ball, controlled player, teammates and opponents.
 - Connects FGA's screenshot service to the detectors through a one-frame HUD scanner.
@@ -31,8 +32,7 @@ Templates must be captured from the actual FC Mobile version and the user's cont
 ## Remaining integration work
 
 - Load and manage user-calibrated FC Mobile button and arrow templates.
-- Connect the screenshot capture loop to `FootballTemplateDetector`.
-- Add FC Mobile foreground-app recognition without breaking the existing FGO workflows.
+- Add a continuous screenshot/control loop with safe scheduling and cancellation.
 - Replace or augment template matching with robust tracking for animated ball/player sprites and occlusion.
 - Detect match phase and identify attack direction reliably after side changes.
 - Connect observations to the decision engine and apply confidence gates before dispatch.
