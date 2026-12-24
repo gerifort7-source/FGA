@@ -21,6 +21,11 @@
             </intent-filter>
         </activity>
 
+        <service
+            android:name=".football.FcMobileAutopilotService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
         <!-- The standalone variant launches its own FC Mobile home screen, not FGA. -->
         <activity
             android:name=".ui.main.MainActivity"
