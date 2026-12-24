@@ -89,7 +89,8 @@ object FootballAutopilotProfileRepository {
                     if (entry.isDirectory) {
                         check(target.mkdirs() || target.isDirectory) { "Cannot create profile directory" }
                     } else {
-                        check(target.parentFile?.mkdirs() != false) { "Cannot create profile folder" }
+                        val parent = requireNotNull(target.parentFile) { "Invalid profile file path" }
+                        check(parent.mkdirs() || parent.isDirectory) { "Cannot create profile folder" }
                         FileOutputStream(target).use { output ->
                             val buffer = ByteArray(8 * 1024)
                             while (true) {
