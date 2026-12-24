@@ -52,7 +52,7 @@ class TapperService : AccessibilityService() {
     var detectedFgoServer: GameServer? = null
         private set
 
-    /** Whether FC Mobile is currently the foreground game. */
+    /** Whether the most recently received window event belonged to FC Mobile. */
     var detectedFcMobile: Boolean = false
         private set
 
