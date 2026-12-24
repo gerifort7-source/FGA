@@ -53,7 +53,7 @@ class FootballTemplateDetector(
             } ?: return@mapNotNull null
 
             val arrowHint = if (template.arrowTemplates.isEmpty()) {
-                null
+                emptyMap()
             } else {
                 val horizontalPadding = (matchedRegion.width * 0.4).toInt()
                 val verticalPadding = (matchedRegion.height * 0.4).toInt()
