@@ -1,0 +1,134 @@
+package io.github.fate_grand_automata.football
+
+/**
+ * Semantic input primitives. Vision identifies the control and its direction;
+ * the Android adapter later converts these commands into calibrated coordinates.
+ */
+enum class ControlTarget {
+    VIRTUAL_JOYSTICK,
+    PASS_BUTTON,
+    THROUGH_BALL_BUTTON,
+    SHOOT_BUTTON,
+    SPRINT_BUTTON,
+    SKILL_BUTTON,
+    SWITCH_PLAYER_BUTTON,
+    TACKLE_BUTTON,
+    CONTAIN_BUTTON,
+    PRESS_BUTTON,
+    CLEAR_BALL_BUTTON,
+    UNKNOWN
+}
+
+enum class GestureType {
+    TAP,
+    HOLD,
+    SWIPE,
+    JOYSTICK_MOVE
+}
+
+enum class SwipeDirection {
+    UP,
+    DOWN,
+    LEFT,
+    RIGHT,
+    UP_LEFT,
+    UP_RIGHT,
+    DOWN_LEFT,
+    DOWN_RIGHT
+}
+
+data class DirectionalHint(
+    val direction: SwipeDirection,
+    val confidence: Double
+) {
+    init {
+        require(confidence in 0.0..1.0) { "confidence must be in [0, 1]" }
+    }
+}
+
+/**
+ * A button with a directional arrow is not treated as a plain tap:
+ * a sufficiently confident arrow hint becomes a directional swipe.
+ */
+data class DetectedControl(
+    val target: ControlTarget,
+    val centerX: Double,
+    val centerY: Double,
+    val width: Double,
+    val height: Double,
+    val directionalHint: DirectionalHint? = null
+) {
+    init {
+        require(centerX in 0.0..1.0 && centerY in 0.0..1.0) {
+            "Control center must use normalized screen coordinates"
+        }
+        require(width in 0.0..1.0 && height in 0.0..1.0) {
+            "Control size must use normalized screen dimensions"
+        }
+    }
+}
+
+data class TouchCommand(
+    val target: ControlTarget,
+    val gesture: GestureType,
+    val direction: SwipeDirection? = null,
+    val holdDurationMs: Long? = null,
+    val confidence: Double,
+    val reason: String
+) {
+    init {
+        require(confidence in 0.0..1.0)
+        require((gesture == GestureType.SWIPE) == (direction != null)) {
+            "Only SWIPE commands must have a direction"
+        }
+        require(holdDurationMs == null || holdDurationMs > 0)
+        require(gesture == GestureType.HOLD || holdDurationMs == null) {
+            "Hold duration is valid only for HOLD commands"
+        }
+    }
+}
+
+class ControlGesturePlanner(
+    private val minimumArrowConfidence: Double = 0.7
+) {
+    init {
+        require(minimumArrowConfidence in 0.0..1.0)
+    }
+
+    fun plan(control: DetectedControl, requestedHoldMs: Long? = null): TouchCommand {
+        if (control.target == ControlTarget.UNKNOWN) {
+            return TouchCommand(
+                ControlTarget.UNKNOWN, GestureType.TAP,
+                confidence = 0.0, reason = "Unknown control; do not infer coordinates"
+            )
+        }
+
+        val hint = control.directionalHint
+        if (hint != null && hint.confidence >= minimumArrowConfidence) {
+            return TouchCommand(
+                control.target, GestureType.SWIPE, direction = hint.direction,
+                confidence = hint.confidence,
+                reason = "Directional arrow detected on control"
+            )
+        }
+
+        if (control.target == ControlTarget.VIRTUAL_JOYSTICK) {
+            return TouchCommand(
+                control.target, GestureType.JOYSTICK_MOVE,
+                confidence = 0.8, reason = "Move within calibrated virtual joystick area"
+            )
+        }
+
+        if (requestedHoldMs != null && requestedHoldMs > 0) {
+            return TouchCommand(
+                control.target, GestureType.HOLD, holdDurationMs = requestedHoldMs,
+                confidence = 0.75, reason = "Requested hold gesture"
+            )
+        }
+
+        return TouchCommand(
+            control.target, GestureType.TAP,
+            confidence = 0.8, reason = "Standard button press"
+        )
+    }
+}
