@@ -183,6 +183,8 @@ object FootballAutopilotProfileRepository {
                 mode = enumValueOf(json.optString("mode", FootballMode.HEAD_TO_HEAD.name)),
                 pitch = pitch,
                 attackDirection = enumValueOf(json.getString("attackDirection")),
+                penaltyArea = penaltyArea,
+                preferredGoalZone = preferredGoalZone,
                 controls = controls,
                 objects = objects,
                 signals = signals,
