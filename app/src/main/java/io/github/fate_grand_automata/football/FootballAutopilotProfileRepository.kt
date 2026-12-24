@@ -43,10 +43,9 @@ object FootballAutopilotProfileRepository {
     private const val MAX_ENTRIES = 100
 
     private val requiredControls = setOf(
-        ControlTarget.VIRTUAL_JOYSTICK,
         ControlTarget.PASS_BUTTON,
         ControlTarget.THROUGH_BALL_BUTTON,
-        ControlTarget.SHOOT_BUTTON,
+        ControlTarget.CLEAR_BALL_BUTTON,
         ControlTarget.SPRINT_BUTTON
     )
     private val requiredObjects = setOf(
@@ -55,20 +54,9 @@ object FootballAutopilotProfileRepository {
         FootballObjectKind.TEAMMATE,
         FootballObjectKind.OPPONENT
     )
-    private val requiredSignals = setOf(
-        FootballScreenSignalKind.MATCH_CLOCK,
-        FootballScreenSignalKind.SCOREBOARD,
-        FootballScreenSignalKind.GAMEPLAY_HUD,
-        FootballScreenSignalKind.PAUSE_PANEL,
-        FootballScreenSignalKind.RESULT_PANEL,
-        FootballScreenSignalKind.REPLAY_INDICATOR,
-        FootballScreenSignalKind.KICKOFF_OVERLAY,
-        FootballScreenSignalKind.CORNER_KICK_OVERLAY,
-        FootballScreenSignalKind.FREE_KICK_OVERLAY,
-        FootballScreenSignalKind.PENALTY_OVERLAY,
-        FootballScreenSignalKind.THROW_IN_OVERLAY,
-        FootballScreenSignalKind.GOAL_KICK_OVERLAY
-    )
+    // Set-piece and pause/result templates are optional. Missing templates fail closed:
+    // a phase is actionable only when its matching signal is actually installed and detected.
+    private val requiredSignals = emptySet<FootballScreenSignalKind>()
 
     fun isInstalled(context: Context): Boolean =
         File(context.filesDir, "$PROFILE_DIRECTORY/$PROFILE_FILE").isFile
