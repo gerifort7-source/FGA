@@ -24,6 +24,31 @@ class FootballMatchController(
         require(minimumDispatchConfidence in 0.0..1.0)
     }
 
+    /**
+     * Selects and taps a detected teammate in the calibrated attacking penalty area.
+     * This is intentionally a separate corner-kick action, not a pass-button press.
+     */
+    fun selectCornerKickTarget(
+        pitch: PitchBounds,
+        attackDirection: AttackDirection,
+        penaltyArea: PitchBounds,
+        goalCenter: NormalizedPoint,
+        executor: FootballGestureExecutor,
+        selector: CornerKickTargetSelector = CornerKickTargetSelector(),
+        minimumTargetConfidence: Double = 0.72
+    ): Boolean {
+        val frame = observer.observe(pitch, attackDirection)
+        if (frame.phase != MatchPhase.CORNER_KICK) return false
+
+        val target = selector.select(
+            entities = frame.scan.toTrackedEntities(),
+            penaltyArea = penaltyArea,
+            goalCenter = goalCenter
+        ) ?: return false
+
+        return executor.tapAt(target.point, target.confidence, minimumTargetConfidence)
+    }
+
     fun analyzeFrame(
         mode: FootballMode,
         pitch: PitchBounds,
