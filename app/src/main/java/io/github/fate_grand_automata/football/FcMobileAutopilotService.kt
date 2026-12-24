@@ -109,6 +109,10 @@ class FcMobileAutopilotService : Service() {
             pitch = loaded.pitch,
             attackDirection = loaded.attackDirection,
             isGameForeground = { TapperService.instance?.detectedFcMobile == true },
+            onGameExit = {
+                setStatus("FC Mobile закрыта. Автопилот и захват экрана остановлены.")
+                stopSelf()
+            },
             onDecision = { decision, submitted ->
                 val now = System.currentTimeMillis()
                 if (now - lastStatusUpdate >= STATUS_UPDATE_INTERVAL_MS) {
