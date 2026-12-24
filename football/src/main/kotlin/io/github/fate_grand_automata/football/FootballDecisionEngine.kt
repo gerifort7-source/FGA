@@ -48,6 +48,7 @@ enum class GameAction {
     SHOOT,
     FINESSE_SHOT,
     CHIP_SHOT,
+    POWER_SHOT,
     FAKE_SHOT,
     SPRINT,
     CHASE_BALL,
