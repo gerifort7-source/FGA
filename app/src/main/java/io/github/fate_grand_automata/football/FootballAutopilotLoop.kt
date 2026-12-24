@@ -55,7 +55,7 @@ class FootballAutopilotLoop(
         return true
     }
 
-    /** Stops future frames and waits for the current frame to leave its critical section. */
+    /** Stops future frames. An in-flight frame is allowed to finish without another dispatch. */
     @Synchronized
     fun stop() {
         running.set(false)
@@ -78,7 +78,7 @@ class FootballAutopilotLoop(
             val decision = controller.analyzeFrame(mode, pitch, attackDirection)
 
             // Re-check immediately before dispatch; foreground can change during CV analysis.
-            val submitted = if ( running.get() && isGameForeground() ) {
+            val submitted = if (running.get() && isGameForeground()) {
                 controller.dispatch(decision, executor)
             } else {
                 stop()
