@@ -22,6 +22,7 @@ class FootballAutopilotLoop(
     private val pitch: PitchBounds,
     private val attackDirection: AttackDirection,
     private val isGameForeground: () -> Boolean,
+    private val onGameExit: () -> Unit = {},
     private val intervalMs: Long = DEFAULT_INTERVAL_MS,
     private val onDecision: (FootballDecisionFrame, Boolean) -> Unit = { _, _ -> },
     private val onError: (Throwable) -> Unit = {}
@@ -74,7 +75,10 @@ class FootballAutopilotLoop(
             if (!isGameForeground()) {
                 // Starting from the companion app is allowed: wait until the game opens.
                 // Once the game has been seen, leaving it stops automation permanently.
-                if (hasEnteredForeground.get()) stop()
+                if (hasEnteredForeground.get()) {
+                    stop()
+                    onGameExit()
+                }
                 return
             }
             hasEnteredForeground.set(true)
@@ -86,6 +90,7 @@ class FootballAutopilotLoop(
                 controller.dispatch(decision, executor)
             } else {
                 stop()
+                onGameExit()
                 false
             }
 
