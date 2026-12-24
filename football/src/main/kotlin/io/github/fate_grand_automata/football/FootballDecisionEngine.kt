@@ -189,6 +189,10 @@ class FootballDecisionEngine(
     }
 
     private fun attack(mode: FootballMode, observation: MatchObservation): ActionIntent {
+        if (observation.nearOwnGoal && observation.pressure >= 0.72) {
+            return ActionIntent(GameAction.CLEAR_BALL, 0.8, "Clear the ball under pressure in the defensive third")
+        }
+
         if (observation.attackProgress >= 0.82 && observation.forwardLaneOpen) {
             return ActionIntent(GameAction.SHOOT, 0.78, "Advanced attacking position with an open lane")
         }
