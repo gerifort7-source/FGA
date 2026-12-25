@@ -75,6 +75,9 @@ class ImageReaderScreenshotService(private val colorManager: ColorManager, priva
      */
     override val isReady = mirror.start(imageReader.surface) { close() }
 
+    /** Backwards-compatible name used by the Shizuku mirror fallback. */
+    val isMirroring: Boolean get() = isReady
+
     override fun takeScreenshot(): Pattern = synchronized(lock) {
         /*
          * The mirror can stop at any moment, e.g. the system revokes the projection or the
