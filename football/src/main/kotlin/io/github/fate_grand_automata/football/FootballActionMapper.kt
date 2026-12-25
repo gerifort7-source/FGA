@@ -33,13 +33,13 @@ class FootballActionMapper(
                 ControlTarget.THROUGH_BALL_BUTTON to SwipeDirection.UP
             GameAction.LOW_CROSS -> ControlTarget.PASS_BUTTON to SwipeDirection.RIGHT
             GameAction.GROUND_CROSS -> ControlTarget.PASS_BUTTON to SwipeDirection.LEFT
-            // FC Mobile reuses the same right-side contextual button:
-            // it is labelled CLEAR while defending and SHOOT while attacking.
-            GameAction.SHOOT -> ControlTarget.CLEAR_BALL_BUTTON to null
-            GameAction.FINESSE_SHOT -> ControlTarget.CLEAR_BALL_BUTTON to SwipeDirection.DOWN
-            GameAction.CHIP_SHOT -> ControlTarget.CLEAR_BALL_BUTTON to SwipeDirection.UP
-            GameAction.POWER_SHOT -> ControlTarget.CLEAR_BALL_BUTTON to SwipeDirection.RIGHT
-            GameAction.FAKE_SHOT -> ControlTarget.CLEAR_BALL_BUTTON to SwipeDirection.LEFT
+            // Never infer that the visible CLEAR button is also SHOOT.
+            // A dedicated SHOOT_BUTTON template must be calibrated before shot gestures are sent.
+            GameAction.SHOOT -> ControlTarget.SHOOT_BUTTON to null
+            GameAction.FINESSE_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.DOWN
+            GameAction.CHIP_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.UP
+            GameAction.POWER_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.RIGHT
+            GameAction.FAKE_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.LEFT
             GameAction.SPRINT -> ControlTarget.SPRINT_BUTTON to null
             GameAction.SWITCH_PLAYER -> ControlTarget.SWITCH_PLAYER_BUTTON to null
             GameAction.CONTAIN -> ControlTarget.CONTAIN_BUTTON to null
