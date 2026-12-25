@@ -75,7 +75,15 @@ jobs:
           test "$(stat -c%s "$model_dir/rfdetr_graphA_fp16.tflite")" -gt 45000000
           test "$(stat -c%s "$model_dir/rfdetr_graphB_fp16.tflite")" -gt 7000000
           test "$(stat -c%s "$model_dir/LICENSE-APACHE-2.0.txt")" -gt 9000
-          echo "RF-DETR Nano model assets downloaded and size-checked."
+
+          # Pin the upstream model weights by SHA-256 so an upstream replacement cannot
+          # silently alter the model that gets bundled into a signed APK.
+          (
+            cd "$model_dir"
+            echo "de71a9c0c3fb2e1c617f3a79b2ce3541ea33b7ceb9bd5e7edd752b067efe33a1  rfdetr_graphA_fp16.tflite" | sha256sum --check
+            echo "ced9a6b29f8196c6d66c9864a11f4fd2d7e23bb5ab2d0d83f49101f85321fc86  rfdetr_graphB_fp16.tflite" | sha256sum --check
+          )
+          echo "RF-DETR Nano model assets downloaded, size-checked and checksum-verified."
 
       - name: Run unit tests
         run: ./gradlew test
