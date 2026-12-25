@@ -22,6 +22,7 @@ data class LoadedFootballProfile(
     val attackDirection: AttackDirection,
     val penaltyArea: NormalizedBounds,
     val preferredGoalZone: NormalizedBounds?,
+    val virtualJoystick: VirtualJoystickProfile,
     val controls: List<FootballControlTemplate>,
     val objects: List<FootballObjectTemplate>,
     val signals: List<FootballScreenSignalTemplate>,
@@ -173,6 +174,7 @@ object FootballAutopilotProfileRepository {
             )
             val penaltyArea = parseBounds(json.getJSONObject("penaltyArea"))
             val preferredGoalZone = json.optJSONObject("preferredGoalZone")?.let(::parseBounds)
+            val virtualJoystick = parseVirtualJoystick(json.optJSONObject("virtualJoystick"))
 
             return LoadedFootballProfile(
                 mode = enumValueOf(json.optString("mode", FootballMode.HEAD_TO_HEAD.name)),
@@ -180,6 +182,7 @@ object FootballAutopilotProfileRepository {
                 attackDirection = enumValueOf(json.getString("attackDirection")),
                 penaltyArea = penaltyArea,
                 preferredGoalZone = preferredGoalZone,
+                virtualJoystick = virtualJoystick,
                 controls = controls,
                 objects = objects,
                 signals = signals,
@@ -198,6 +201,13 @@ object FootballAutopilotProfileRepository {
         val controlTargets = controls.map { enumValueOf<ControlTarget>(it.getString("target")) }.toSet()
         require(controlTargets.containsAll(requiredControls)) {
             "Profile is missing one or more required gameplay controls"
+        }
+
+        val joystick = parseVirtualJoystick(json.optJSONObject("virtualJoystick"))
+        if (joystick.mode == VirtualJoystickMode.FIXED) {
+            require(ControlTarget.VIRTUAL_JOYSTICK in controlTargets) {
+                "Fixed joystick mode requires a joystick-base template"
+            }
         }
 
         val objectTemplates = json.getJSONArray("objects").objects()
@@ -231,6 +241,18 @@ object FootballAutopilotProfileRepository {
         json.optJSONObject("preferredGoalZone")?.let(::parseBounds)
         enumValueOf<AttackDirection>(json.getString("attackDirection"))
         enumValueOf<FootballMode>(json.optString("mode", FootballMode.HEAD_TO_HEAD.name))
+    }
+
+    private fun parseVirtualJoystick(json: JSONObject?): VirtualJoystickProfile {
+        val value = json ?: JSONObject()
+        return VirtualJoystickProfile(
+            mode = enumValueOf(value.optString("mode", VirtualJoystickMode.FLOATING.name)),
+            anchorX = value.optDouble("anchorX", 0.15),
+            anchorY = value.optDouble("anchorY", 0.76),
+            radiusX = value.optDouble("radiusX", 0.04),
+            radiusY = value.optDouble("radiusY", 0.08),
+            moveDurationMs = value.optLong("moveDurationMs", 600L)
+        )
     }
 
     private fun parseBounds(json: JSONObject) = NormalizedBounds(
