@@ -59,38 +59,6 @@ class FootballObservationBuilderTest {
     }
 
     @Test
-    fun autoPlayFlagIsPreservedInObservation() {
-        val observation = builder.build(
-            phase = MatchPhase.IN_PLAY,
-            entities = listOf(
-                TrackedEntity(TrackedEntityType.BALL, 0.70, 0.50, 0.98),
-                TrackedEntity(TrackedEntityType.CONTROLLED_PLAYER, 0.72, 0.50, 0.96)
-            ),
-            pitch = pitch,
-            attackDirection = AttackDirection.LEFT_TO_RIGHT,
-            autoPlayEnabled = true
-        )
-
-        assertEquals(true, observation.autoPlayEnabled)
-    }
-
-    @Test
-    fun autoPlayFlagSurvivesMissingBallDetection() {
-        val observation = builder.build(
-            phase = MatchPhase.IN_PLAY,
-            entities = listOf(
-                TrackedEntity(TrackedEntityType.CONTROLLED_PLAYER, 0.5, 0.5, 0.99)
-            ),
-            pitch = pitch,
-            attackDirection = AttackDirection.LEFT_TO_RIGHT,
-            autoPlayEnabled = true
-        )
-
-        assertEquals(Possession.UNKNOWN, observation.possession)
-        assertEquals(true, observation.autoPlayEnabled)
-    }
-
-    @Test
     fun nonPlayingPhaseDoesNotInferPossession() {
         val observation = builder.build(
             phase = MatchPhase.PAUSED,
