@@ -14,7 +14,8 @@ import kotlin.math.roundToInt
 class FootballGestureExecutor(
     private val gestures: GestureService,
     private val screenWidth: Int,
-    private val screenHeight: Int
+    private val screenHeight: Int,
+    private val joystickMoveDurationMs: Long = 650L
 ) {
     init {
         require(screenWidth > 0 && screenHeight > 0)
@@ -43,9 +44,12 @@ class FootballGestureExecutor(
             }
             GestureType.JOYSTICK_MOVE -> {
                 val direction = requireNotNull(command.direction) { "JOYSTICK_MOVE requires a direction" }
+                // The profile defines the floating-stick touch anchor and its safe travel radius.
+                // Keep the finger down for the full drag so FC Mobile reads continuous movement,
+                // not a short flick that may be interpreted as a skill gesture.
                 val radius = (minOf(control.width * screenWidth, control.height * screenHeight) * 0.42)
                     .roundToInt().coerceAtLeast(1)
-                gestures.swipe(center, endpoint(center, direction, radius))
+                gestures.drag(center, endpoint(center, direction, radius), joystickMoveDurationMs)
             }
             GestureType.NO_OP -> Unit
         }
