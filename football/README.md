@@ -23,7 +23,7 @@ This branch adds a standalone Android application variant and the first end-to-e
 
 The OnePlus Nord 4 profile ZIP is assembled from the two 2048×916 screenshots supplied in chat. It contains templates for the visible PASS, THROUGH, CLEAR and SPRINT controls, the visible arrows around PASS/THROUGH, two ball examples, the selected player, teammates, opponents, and a corner-camera selector marker. Import the ZIP in the app; the templates are not compiled into the APK.
 
-The supplied H2H screenshot shows a yellow `АВТО` movement indicator, as well as a button labelled `ВЫБИТЬ` (CLEAR), not a dedicated `УДАР` (SHOOT) button. The mapper therefore does not reuse CLEAR as SHOOT. Standard, finesse, chip, power and fake shots remain disabled until a separate `SHOOT_BUTTON` template is captured and imported.
+The supplied H2H screenshot shows the `ВЫБИТЬ` (CLEAR) button, not a dedicated `УДАР` (SHOOT) button. The user must turn Auto Play OFF so the left virtual joystick is available. The mapper therefore does not reuse CLEAR as SHOOT. Standard, finesse, chip, power and fake shots remain disabled until a separate `SHOOT_BUTTON` template is captured and imported.
 
 ## Known limitations — not a finished autonomous player yet
 
