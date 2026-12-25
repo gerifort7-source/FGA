@@ -20,7 +20,7 @@ object FcMobileLandscapeProfile {
         ControlTarget.SPRINT_BUTTON to NormalizedBounds(0.82, 0.70, 0.95, 0.95)
     )
 
-    fun isCompatibleLandscape(width: Int, height: Int, tolerance: Double = 0.12): Boolean {
+    fun isCompatibleLandscape(width: Int, height: Int, tolerance: Double = 0.04): Boolean {
         if (width <= 0 || height <= 0 || tolerance !in 0.0..1.0) return false
         val ratio = width.toDouble() / height
         return kotlin.math.abs(ratio / REFERENCE_ASPECT_RATIO - 1.0) <= tolerance
