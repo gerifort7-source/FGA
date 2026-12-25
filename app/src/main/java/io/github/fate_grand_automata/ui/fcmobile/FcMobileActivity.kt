@@ -297,9 +297,9 @@ private fun FcMobileHome(
         Text(
             "Автопилот работает только при открытой FC Mobile. " +
                 "При выходе из игры управление автоматически прекращается. " +
-                "Настройки FC Mobile: Floating Virtual Stick ON, Game Controls OFF, " +
-                "Auto Play OFF, Auto-Pass and Shoot OFF. " +
-                "Manager Mode требует отдельного тактического контроллера.",
+                "Управление: левый виртуальный стик. Не требуется отдельная настройка " +
+                "Floating Virtual Stick; Auto Play не является режимом нашего автопилота. " +
+                "Если игрок не двигается, обновите статус и проверьте диагностику.",
             style = MaterialTheme.typography.bodySmall
         )
     }
