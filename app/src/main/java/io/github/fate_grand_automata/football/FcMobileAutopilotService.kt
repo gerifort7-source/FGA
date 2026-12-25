@@ -15,7 +15,6 @@ import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.accessibility.TapperService
 import io.github.fate_grand_automata.imaging.FootballHudScanner
 import io.github.fate_grand_automata.imaging.RfDetrNanoLiteRt
-import io.github.fate_grand_automata.imaging.RfDetrNanoLiteRt
 import io.github.fate_grand_automata.imaging.FootballObjectTemplateDetector
 import io.github.fate_grand_automata.imaging.FootballScreenSignalDetector
 import io.github.fate_grand_automata.imaging.FootballTemplateDetector
@@ -38,6 +37,9 @@ class FcMobileAutopilotService : Service() {
     @Inject lateinit var displayHelper: DisplayHelper
     @Inject lateinit var colorManager: ColorManager
 
+    private val lifecycleLock = Any()
+    @Volatile private var stopping = false
+    private var modelLoadingThread: Thread? = null
     private var profile: LoadedFootballProfile? = null
     private var neuralVision: RfDetrNanoLiteRt? = null
     private var loop: FootballAutopilotLoop? = null
@@ -50,7 +52,7 @@ class FcMobileAutopilotService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (loop != null) return START_NOT_STICKY
+        if (loop != null || modelLoadingThread?.isAlive == true) return START_NOT_STICKY
 
         try {
             startForegroundNotification()
@@ -76,9 +78,38 @@ class FcMobileAutopilotService : Service() {
                 modeOverride = selectedMode
             )
             setStatus("Загрузка локальной нейросети RF-DETR Nano…")
-            neuralVision = RfDetrNanoLiteRt(this)
-            startLoop(capture, profile!!)
-            setStatus("Автопилот вооружён. Откройте FC Mobile — управление начнётся только в игре.")
+            val loadedProfile = requireNotNull(profile)
+            modelLoadingThread = Thread({
+                var createdModel: RfDetrNanoLiteRt? = null
+                try {
+                    // GPU graph compilation can take several seconds; never block Android's main thread.
+                    createdModel = RfDetrNanoLiteRt(this)
+                    synchronized(lifecycleLock) {
+                        if (stopping) {
+                            createdModel.close()
+                            return@synchronized
+                        }
+                        neuralVision = createdModel
+                        startLoop(capture, loadedProfile)
+                    }
+                    if (!stopping) {
+                        setStatus(
+                            "Локальная нейросеть готова: ${createdModel.activeAccelerator}. " +
+                                "Откройте FC Mobile — управление начнётся только в матче."
+                        )
+                    }
+                } catch (error: Throwable) {
+                    createdModel?.close()
+                    Timber.e(error, "RF-DETR LiteRT model initialization failed")
+                    if (!stopping) {
+                        setStatus("Не удалось загрузить локальную нейросеть: ${error.message}")
+                        stopSelf()
+                    }
+                }
+            }, "fc-mobile-model-loader").apply {
+                isDaemon = true
+                start()
+            }
         } catch (error: Throwable) {
             Timber.e(error, "FC Mobile autopilot could not start")
             setStatus("Не удалось запустить: ${error.message ?: error.javaClass.simpleName}")
@@ -251,13 +282,18 @@ class FcMobileAutopilotService : Service() {
     }
 
     override fun onDestroy() {
-        loop?.close()
-        loop = null
-        profile?.close()
-        profile = null
-        neuralVision?.close()
-        neuralVision = null
-        screenshotServiceHolder.close()
+        synchronized(lifecycleLock) {
+            stopping = true
+            modelLoadingThread?.interrupt()
+            modelLoadingThread = null
+            loop?.close()
+            loop = null
+            profile?.close()
+            profile = null
+            neuralVision?.close()
+            neuralVision = null
+            screenshotServiceHolder.close()
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
