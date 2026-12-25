@@ -51,6 +51,16 @@ class FcMobileAccessibilityGestures(
         dispatch(path, swipeDurationMs)
     }
 
+    /** Keeps one touch continuously down while steering the virtual stick. */
+    override fun drag(start: Location, end: Location, durationMs: Long) {
+        require(durationMs in 150L..2_500L) { "Joystick drag duration is outside safe limits" }
+        val path = Path().apply {
+            moveTo(start.x.toFloat(), start.y.toFloat())
+            lineTo(end.x.toFloat(), end.y.toFloat())
+        }
+        dispatch(path, durationMs)
+    }
+
     private fun dispatch(path: Path, durationMs: Long) {
         val latch = CountDownLatch(1)
         val completed = AtomicBoolean(false)
