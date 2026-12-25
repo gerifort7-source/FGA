@@ -54,7 +54,7 @@ class FcMobileAutopilotService : Service() {
             val projectionData = intent?.projectionData()
                 ?: error("Android screen-capture permission is missing")
             ScriptRunnerService.mediaProjectionToken = projectionData
-            screenshotServiceHolder.prepareScreenshotService()
+            screenshotServiceHolder.prepareScreenshotService(useFgoScale = false)
             ScriptRunnerService.mediaProjectionToken = null
 
             val capture = requireNotNull(screenshotServiceHolder.screenshotService) {
