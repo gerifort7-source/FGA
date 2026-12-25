@@ -13,6 +13,8 @@ enum class FootballScreenSignalKind {
     PENALTY_OVERLAY,
     THROW_IN_OVERLAY,
     GOAL_KICK_OVERLAY,
+    /** Kept only so older user profiles can still be imported; the runtime ignores this signal. */
+    AUTO_PLAY_INDICATOR,
     MATCH_CLOCK,
     SCOREBOARD,
     GAMEPLAY_HUD
