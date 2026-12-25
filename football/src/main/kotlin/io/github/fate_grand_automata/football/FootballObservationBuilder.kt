@@ -67,7 +67,7 @@ class FootballObservationBuilder(
 
         val reliable = entities.filter { it.confidence >= minimumEntityConfidence }
         val ball = reliable.filter { it.type == TrackedEntityType.BALL }.maxByOrNull { it.confidence }
-            ?: return MatchObservation(phase = phase, possession = Possession.UNKNOWN)
+            ?: return MatchObservation(phase = phase, possession = Possession.UNKNOWN, autoPlayEnabled = autoPlayEnabled)
 
         val controlled = reliable.filter { it.type == TrackedEntityType.CONTROLLED_PLAYER }
             .maxByOrNull { it.confidence }
