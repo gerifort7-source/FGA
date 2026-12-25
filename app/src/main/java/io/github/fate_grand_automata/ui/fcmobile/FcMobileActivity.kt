@@ -249,7 +249,9 @@ private fun FcMobileHome(
         Text(
             "Автопилот работает только при открытой FC Mobile. " +
                 "При выходе из игры управление автоматически прекращается. " +
-                "Для H2H, VSA и других режимов нужны отдельные проверенные профили.",
+                "Настройки FC Mobile: Floating Virtual Stick ON, Game Controls OFF, " +
+                "Auto Play OFF, Auto-Pass and Shoot OFF. " +
+                "Для Manager Mode нужны отдельные тактические действия.",
             style = MaterialTheme.typography.bodySmall
         )
     }
