@@ -19,6 +19,7 @@ class FootballGestureExecutor(
 ) {
     init {
         require(screenWidth > 0 && screenHeight > 0)
+        require(joystickMoveDurationMs in 150L..2_500L)
     }
 
     fun execute(command: TouchCommand, control: DetectedControl) {
