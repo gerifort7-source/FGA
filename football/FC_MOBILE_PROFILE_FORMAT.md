@@ -35,6 +35,14 @@ Use tight crops around the visual target. Avoid including changing score digits,
     "right": 0.94,
     "bottom": 0.72
   },
+  "virtualJoystick": {
+    "mode": "FLOATING",
+    "anchorX": 0.15,
+    "anchorY": 0.76,
+    "radiusX": 0.04,
+    "radiusY": 0.08,
+    "moveDurationMs": 600
+  },
   "preferredGoalZone": {
     "left": 0.84,
     "top": 0.38,
@@ -78,4 +86,4 @@ All paths are relative to the ZIP root. Enums are case-sensitive. `mode` is one 
 
 This profile format is a calibration interface, not a pre-trained model. The repository does not include FC Mobile screenshots/templates because they must match the installed game version and the user's HUD. Template matching can fail when sprites animate, overlap, rotate or change scale; do not lower confidence thresholds just to force actions.
 
-The current runtime supports the H2H-style observation/decision path and the existing VSA guardrails. When the yellow `АВТО` circle is detected, the in-game Auto Play controls active-player movement; the assistant does not simulate movement by holding Sprint. When it is not detected and no joystick is visible, carry/chase movement returns NO_OP. Manager Mode intentionally emits no direct player controls. The visible CLEAR button is used only for defensive clearance under pressure near the own goal. The supplied screenshot does not contain a separate SHOOT control, so standard, finesse, chip, power and fake shots are disabled until a dedicated shoot-button template is calibrated. The gesture mapping code supports those shot gestures once that control is available. The OnePlus profile marks the corner camera with its lower-left selector arrow. Corner receiver selection uses the teammate/opponent candidate ranking to tap a clearly separated teammate inside the calibrated penalty area. This must be validated against a live corner before relying on it. Free kicks, penalties, throw-ins and goal kicks are not automated by the supplied profile. A successful APK build does not replace testing on the OnePlus Nord 4.
+The current runtime drives the left virtual joystick itself. The supplied profile uses `FLOATING` mode, so the assistant starts a touch in the lower-left stick zone and keeps the finger down while dragging in the chosen direction. Do not enable Auto Play or Auto-Pass and Shoot. Keep `Game Controls` OFF so the virtual joystick remains on the left. The current starting anchor/radius are provisional and must be calibrated on the OnePlus Nord 4. Manager Mode intentionally emits no direct player controls. The visible CLEAR button is used only for defensive clearance under pressure near the own goal. The supplied screenshot does not contain a separate SHOOT control, so standard, finesse, chip, power and fake shots are disabled until a dedicated shoot-button template is calibrated. The gesture mapping code supports those shot gestures once that control is available. The OnePlus profile marks the corner camera with its lower-left selector arrow. Corner receiver selection uses the teammate/opponent candidate ranking to tap a clearly separated teammate inside the calibrated penalty area. This must be validated against a live corner before relying on it. Free kicks, penalties, throw-ins and goal kicks are not automated by the supplied profile. A successful APK build does not replace testing on the OnePlus Nord 4.
