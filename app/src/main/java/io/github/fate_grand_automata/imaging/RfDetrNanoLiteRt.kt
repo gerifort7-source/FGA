@@ -368,13 +368,19 @@ class RfDetrNanoLiteRt(
         private val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
         private val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
 
-        /** Two overlapping square crops avoid shrinking a wide gameplay screen to one thumbnail. */
+        /**
+         * Overlapping square crops cover the entire pitch of a wide landscape frame.
+         * For 2048x916, the three tiles start at x=0, 566 and 1132, so the right wing
+         * is not silently discarded by a two-tile shortcut.
+         */
         fun tileStarts(sourceWidth: Int, tileSize: Int): List<Int> {
             require(sourceWidth > 0 && tileSize > 0)
             if (sourceWidth <= tileSize) return listOf(0)
+            val tileCount = kotlin.math.ceil(sourceWidth.toDouble() / tileSize).toInt()
             val maxStart = sourceWidth - tileSize
-            val secondStart = (maxStart * 0.56).toInt().coerceIn(1, maxStart)
-            return listOf(0, secondStart).distinct()
+            return (0 until tileCount).map { index ->
+                (index.toDouble() * maxStart / (tileCount - 1)).toInt()
+            }.distinct()
         }
 
         fun sigmoid(value: Float): Float =
