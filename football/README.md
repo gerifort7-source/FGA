@@ -1,60 +1,48 @@
-# FC Mobile engine foundation
+# FC Mobile Assistant — runtime foundation
 
-This module is the first game-specific layer being added on top of FGA's Android infrastructure.
+This branch adds a standalone Android application variant and the first end-to-end FC Mobile perception/decision/input loop on top of FGA's Android infrastructure.
 
-## Implemented foundation
+## Implemented
 
-- Defines explicit FC Mobile modes: Head-to-Head, VS Attack and Manager.
-- Classifies high-level match phases from semantic screen signals.
-- Accepts normalized observations from a future gameplay-state vision adapter.
-- Produces conservative action proposals using a pure Kotlin decision engine.
-- Models tap, hold, directional swipe and virtual-joystick movement as separate input types.
-- Converts a sufficiently confident arrow hint into a directional swipe; ambiguous hints fall back to tap.
-- Dispatches normalized gesture commands through FGA's existing Accessibility and Shizuku gesture backends.
-- Adds long-press support to both Android gesture backends.
-- Recognizes FC Mobile's foreground package alongside the existing FGO packages without removing FGO detection.
-- Adds an OpenCV template-matching detector for calibrated button and directional-arrow templates.
-- Adds bounded multi-match templates for the ball, controlled player, teammates and opponents.
-- Connects FGA's screenshot service to the detectors through a one-frame HUD scanner.
-- Detects result, pause, replay, kickoff, corner-kick, clock, scoreboard and gameplay-HUD signals from templates.
-- Adds a separate corner-kick target selector: find a reliable teammate inside a calibrated penalty area and tap that player's detected screen position.
-- Converts normalized entity detections into a first-pass match observation using calibrated pitch bounds and attack direction.
-- Adds a frame observer that connects capture, detection, match-phase classification and tactical observation for one frame.
-- Maps tactical actions to detected controls, resolves joystick direction from the ball/player vector, and exposes a confidence-gated one-action dispatcher.
-- Adds a conservative corner-kick target selector that chooses a clearly detected teammate in the penalty area and rejects ambiguous or tightly marked candidates.
-- Builds corner candidates from teammate/opponent detections, measures nearest-opponent separation and connects a confident selection to a single pitch tap.
-- Adds a landscape search profile calibrated from the supplied 2048×916 screenshot; button templates are searched inside broad screen regions rather than across the entire frame.
-- Includes unit tests for decision rules, gesture planning and corner-target selection.
+- Explicit H2H, VS Attack and Manager mode identifiers; Manager Mode returns WAIT because players are AI-controlled.
+- A foreground Android service which requests MediaProjection consent, captures frames and runs the FC Mobile loop.
+- The service waits until `com.ea.gp.fifamobile` is foreground. Accessibility window-state events are observed across packages so switching to another app clears the FC Mobile flag and stops the loop.
+- FC Mobile capture uses the full landscape frame without the FGO-specific image scale; FGO continues to use its original scale by default.
+- ZIP profile import validates paths, file count, expanded size, template image references and normalized pitch/set-piece bounds.
+- OpenCV template detection for controls, directional arrows, ball, selected player, teammates, opponents and optional match-state markers.
+- A first-pass observation builder estimates possession, attack progress, pressure, teammate availability and danger near own goal.
+- A deterministic tactical policy maps observations to action intents, and a one-frame controller maps those intents to detected controls.
+- Accessibility input supports tap, hold, directional swipe and explicit joystick movement. The Android adapter waits for gesture completion or failure.
+- Repeated identical actions are throttled; a corner receiver is selected at most once while the corner phase remains active.
+- Corner target selection ranks visible teammates inside a calibrated penalty area and rejects ambiguous or tightly marked candidates.
+- Search regions for the four visible right-side controls are calibrated from the supplied 2048×916 H2H screenshot; actual tap positions are still detected from each current frame.
+- Unit tests cover the pure Kotlin decision, gesture, action-mapping, observation and corner-planning components.
 
-## Gesture model
+## Device calibration supplied separately
 
-`FootballTemplateDetector` matches button templates against a captured frame. Optional arrow templates are checked inside the matched button region. A detected control is returned with normalized center and size, plus an optional directional hint.
+The OnePlus Nord 4 profile ZIP is assembled from the two 2048×916 screenshots supplied in chat. It contains templates for the visible PASS, THROUGH, CLEAR and SPRINT controls, the visible arrows around PASS/THROUGH, two ball examples, the selected player, teammates, opponents, and a corner-camera selector marker. Import the ZIP in the app; the templates are not compiled into the APK.
 
-`ControlGesturePlanner` converts that observation into a semantic command. `FootballGestureExecutor` maps normalized coordinates to the supplied display dimensions and calls FGA's existing gesture service. Button swipes use the detected button center and bounds. Joystick movement requires an explicit direction; without one, the planner returns `NO_OP` rather than guessing. The supplied screen dimensions must match the coordinate space used by the screenshot capture.
+The supplied H2H screenshot shows a button labelled `ВЫБИТЬ` (CLEAR), not a dedicated `УДАР` (SHOOT) button. The mapper therefore does not reuse CLEAR as SHOOT. Standard, finesse, chip, power and fake shots remain disabled until a separate `SHOOT_BUTTON` template is captured and imported.
 
-## Reference screenshots supplied for this device\n\nThe supplied live-play screenshot is 2048×916 and confirms the current Russian control layout: `АВТО` at lower left, the minimap near the lower center, `ВРАЗРЕЗ` and `ВЫБИТЬ` on the right, and `ПАС` plus `РЫВОК И НАВЫК` at lower right. The `ПАС` control has visible left/right directional markers; `ВРАЗРЕЗ` has vertical markers. Broad normalized search regions for the four right-side controls are now encoded in `FcMobileLandscapeProfile`; they are used only when the screenshot aspect ratio is compatible with the supplied landscape reference. These are detector search windows, not tap coordinates. The detector still finds the live button bounds from the current frame and then searches for arrow templates in an expanded area around the button, because the visible arrow markers may sit outside the circular button.\n\nThe supplied corner-kick screenshot is a separate set-piece camera state. It does not show the normal live-play control cluster. During this state the intended interaction is to identify a teammate in the penalty area and tap that player's on-screen position. The new `CornerKickPlanner` ranks only candidates already classified as teammates, inside a calibrated penalty-area region and sufficiently separated from opponents; if the best candidate is not clearly better than the next one, it returns no selection. The corner path now converts already-classified teammate/opponent detections into target candidates, measures nearest-opponent separation, ranks candidates and can tap the selected normalized point through the gesture service. It still depends on reliable player/team classification, calibrated penalty-area bounds and explicit confirmation that the corner-selection screen is active; the screenshot alone does not provide those.\n\nTemplates must be captured from the actual FC Mobile version and the user's control layout. No fixed button positions or screen dimensions are hard-coded. Ball/player location and possession are still template-based first-pass estimates; animated sprites, occlusion, camera zoom and overlapping players can cause missed or incorrect detections. Pitch bounds, attacking penalty-area bounds, goal center and attack direction must be calibrated for the current side and camera view. The corner-kick detector also requires a dedicated corner-state template and teammate templates from the user's own screen. Match-phase signal templates also need to be calibrated; missing signals resolve to UNKNOWN rather than assuming active play.
+## Known limitations — not a finished autonomous player yet
 
-## Remaining integration work
+- Object recognition is template matching, not a trained/temporal player detector. Animation, occlusion, kit variation, zoom or camera movement can cause missed detections and false matches.
+- The current movement fallback holds the visible sprint/skill button because the supplied HUD has no persistent joystick glyph. It is not proof of reliable directional movement. A confirmed movement control/gesture is still needed.
+- The corner state uses a first-pass camera selector marker and needs validation on a live corner before relying on receiver selection.
+- Free kicks, penalties, throw-ins, goal kicks, pause/result screens and halftime attack-direction reversal are not fully automated.
+- VSA has guardrails but has not been validated end-to-end. Manager Mode does not issue direct player controls.
+- A successful CI APK build does not replace installation, calibration and live testing on the OnePlus Nord 4.
 
-- Load and manage user-calibrated FC Mobile button and arrow templates.
-- Add a continuous screenshot/control loop with safe scheduling and cancellation.
-- Replace or augment template matching with robust tracking for animated ball/player sprites and occlusion.
-- Detect match phase and identify attack direction reliably after side changes.
-- Connect observations to the decision engine and apply confidence gates before dispatch.
-- Test capture, gesture timing, rotation and coordinate calibration on the OnePlus Nord 4.
+## Safety behavior
 
-The original FGA scripts remain FGO-specific. This branch does not yet run a complete FC Mobile match autonomously, and no APK has been verified on a device.
+- No input is sent until the user grants screen-capture permission and enables the Android Accessibility Service.
+- The service only dispatches while FC Mobile is the foreground package.
+- Leaving FC Mobile stops the loop and closes screen capture.
+- Unknown phase, unknown possession, missing controls, unavailable requested arrow direction or low confidence resolve to WAIT/NO_OP.
+- The service does not start matches or change game modes; the user starts the match.
+- No touch coordinates are hard-coded; only broad detector search windows are calibrated from the supplied screenshot.
 
-## Safety and reliability
+## Further references
 
-- Unknown screen state or possession resolves to `WAIT`.
-- Unknown controls are not assigned guessed coordinates.
-- Ambiguous arrow recognition does not trigger a directional swipe.
-- A joystick command without an explicit direction resolves to `NO_OP`.
-- No action is proposed outside active play.
-- The engine never starts a match or navigates menus.
-
-
-## Gameplay research
-
-See [FC Mobile 27 gameplay research](FC_MOBILE_GAMEPLAY_RESEARCH.md) for sourced mode differences, control/gesture semantics, set-piece behavior, current-season gameplay changes, Android capture constraints and implementation status.
+- [FC Mobile profile format](FC_MOBILE_PROFILE_FORMAT.md)
+- [FC Mobile gameplay research](FC_MOBILE_GAMEPLAY_RESEARCH.md)
