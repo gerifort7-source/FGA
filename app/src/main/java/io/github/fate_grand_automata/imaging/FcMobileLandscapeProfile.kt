@@ -14,6 +14,7 @@ object FcMobileLandscapeProfile {
     const val REFERENCE_ASPECT_RATIO = REFERENCE_WIDTH.toDouble() / REFERENCE_HEIGHT
 
     val controlSearchRegions = mapOf(
+        ControlTarget.VIRTUAL_JOYSTICK to NormalizedBounds(0.02, 0.50, 0.34, 0.98),
         ControlTarget.THROUGH_BALL_BUTTON to NormalizedBounds(0.75, 0.54, 0.85, 0.77),
         ControlTarget.CLEAR_BALL_BUTTON to NormalizedBounds(0.84, 0.50, 0.95, 0.69),
         ControlTarget.PASS_BUTTON to NormalizedBounds(0.73, 0.75, 0.83, 0.99),
