@@ -141,31 +141,47 @@ class FootballActionMapperTest {
     }
 
     @Test
-    fun carryBallDoesNotMisuseSprintAsDirectionalMovement() {
+    fun carryBallUsesLeftJoystickWhenCalibrated() {
         val command = mapper.map(
-            ActionIntent(GameAction.CARRY_BALL, 0.9, "Move forward"),
-            listOf(
-                DetectedControl(ControlTarget.SPRINT_BUTTON, 0.9, 0.8, 0.1, 0.1)
-            )
+            intent = ActionIntent(GameAction.CARRY_BALL, 0.9, "Move forward"),
+            detectedControls = listOf(
+                DetectedControl(ControlTarget.VIRTUAL_JOYSTICK, 0.15, 0.76, 0.08, 0.16)
+            ),
+            joystickDirection = SwipeDirection.RIGHT
         )
 
         assertEquals(ControlTarget.VIRTUAL_JOYSTICK, command.target)
-        assertEquals(GestureType.NO_OP, command.gesture)
+        assertEquals(GestureType.JOYSTICK_MOVE, command.gesture)
+        assertEquals(SwipeDirection.RIGHT, command.direction)
     }
 
     @Test
-    fun autoPlayMeansGameAiHandlesPlayerMovement() {
+    fun defensivePressUsesJoystickTowardBall() {
         val command = mapper.map(
-            intent = ActionIntent(GameAction.CHASE_BALL, 0.9, "Loose ball"),
+            intent = ActionIntent(GameAction.PRESS, 0.9, "Close down the ball carrier"),
+            detectedControls = listOf(
+                DetectedControl(ControlTarget.VIRTUAL_JOYSTICK, 0.15, 0.76, 0.08, 0.16)
+            ),
+            joystickDirection = SwipeDirection.UP_LEFT
+        )
+
+        assertEquals(ControlTarget.VIRTUAL_JOYSTICK, command.target)
+        assertEquals(GestureType.JOYSTICK_MOVE, command.gesture)
+        assertEquals(SwipeDirection.UP_LEFT, command.direction)
+    }
+
+    @Test
+    fun movementWithoutJoystickFailsSafe() {
+        val command = mapper.map(
+            intent = ActionIntent(GameAction.CARRY_BALL, 0.9, "Move forward"),
             detectedControls = listOf(
                 DetectedControl(ControlTarget.SPRINT_BUTTON, 0.9, 0.8, 0.1, 0.1)
             ),
-            autoPlayEnabled = true
+            joystickDirection = SwipeDirection.RIGHT
         )
 
         assertEquals(ControlTarget.VIRTUAL_JOYSTICK, command.target)
         assertEquals(GestureType.NO_OP, command.gesture)
-        assertEquals(true, command.reason.contains("Auto Play"))
     }
 
     @Test
