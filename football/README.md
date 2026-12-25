@@ -12,6 +12,7 @@ This branch adds a standalone Android application variant and the first end-to-e
 - OpenCV template detection for controls, directional arrows, ball, selected player, teammates, opponents and optional match-state markers.
 - A first-pass observation builder estimates possession, attack progress, pressure, teammate availability and danger near own goal.
 - A deterministic tactical policy maps observations to action intents, and a one-frame controller maps those intents to detected controls.
+- The yellow `АВТО` Auto Play indicator is detected separately; the game AI is left to move the active player when Auto Play is enabled. The assistant does not fake movement by holding Sprint when no joystick is visible.
 - Accessibility input supports tap, hold, directional swipe and explicit joystick movement. The Android adapter waits for gesture completion or failure.
 - A match phase must be confirmed on two consecutive frames before any input is sent; repeated identical actions are throttled, and a corner receiver is selected at most once while the corner phase remains active.
 - Corner target selection ranks visible teammates inside a calibrated penalty area and rejects ambiguous or tightly marked candidates.
@@ -22,7 +23,7 @@ This branch adds a standalone Android application variant and the first end-to-e
 
 The OnePlus Nord 4 profile ZIP is assembled from the two 2048×916 screenshots supplied in chat. It contains templates for the visible PASS, THROUGH, CLEAR and SPRINT controls, the visible arrows around PASS/THROUGH, two ball examples, the selected player, teammates, opponents, and a corner-camera selector marker. Import the ZIP in the app; the templates are not compiled into the APK.
 
-The supplied H2H screenshot shows a button labelled `ВЫБИТЬ` (CLEAR), not a dedicated `УДАР` (SHOOT) button. The mapper therefore does not reuse CLEAR as SHOOT. Standard, finesse, chip, power and fake shots remain disabled until a separate `SHOOT_BUTTON` template is captured and imported.
+The supplied H2H screenshot shows a yellow `АВТО` movement indicator, as well as a button labelled `ВЫБИТЬ` (CLEAR), not a dedicated `УДАР` (SHOOT) button. The mapper therefore does not reuse CLEAR as SHOOT. Standard, finesse, chip, power and fake shots remain disabled until a separate `SHOOT_BUTTON` template is captured and imported.
 
 ## Known limitations — not a finished autonomous player yet
 
