@@ -114,7 +114,11 @@ object FootballAutopilotProfileRepository {
         }
     }
 
-    fun load(context: Context, colorManager: ColorManager): LoadedFootballProfile {
+    fun load(
+        context: Context,
+        colorManager: ColorManager,
+        modeOverride: FootballMode? = null
+    ): LoadedFootballProfile {
         val root = File(context.filesDir, PROFILE_DIRECTORY)
         val manifest = File(root, PROFILE_FILE)
         require(manifest.isFile) { "Import a calibrated FC Mobile profile first" }
@@ -177,7 +181,7 @@ object FootballAutopilotProfileRepository {
             val virtualJoystick = parseVirtualJoystick(json.optJSONObject("virtualJoystick"))
 
             return LoadedFootballProfile(
-                mode = enumValueOf(json.optString("mode", FootballMode.HEAD_TO_HEAD.name)),
+                mode = modeOverride ?: enumValueOf(json.optString("mode", FootballMode.HEAD_TO_HEAD.name)),
                 pitch = pitch,
                 attackDirection = enumValueOf(json.getString("attackDirection")),
                 penaltyArea = penaltyArea,
