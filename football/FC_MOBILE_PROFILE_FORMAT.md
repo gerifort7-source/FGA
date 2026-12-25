@@ -6,7 +6,7 @@ Import a ZIP from the FC Mobile Assistant home screen. The ZIP must contain `pro
 
 ## Required captures
 
-Capture from the actual game on the target phone, in landscape, using the same control layout that will be used in matches.
+Capture from the actual game on the target phone, in landscape, using the same control layout that will be used in matches. The runtime normalizes compatible landscape frames to the 2048×916 reference size before matching; frames with an aspect ratio more than 4% from the reference are rejected to prevent coordinate drift.
 
 - Controls in the supplied OnePlus Nord 4 screenshot: pass, through ball, the right-side CLEAR button and sprint/skill. The screenshot does not show a dedicated SHOOT button, so this profile does not include one. The runtime requires a separate SHOOT_BUTTON template before it can perform shots; it will never relabel the visible CLEAR button as SHOOT.
 - Objects: ball, controlled player, teammate and opponent. Player crops should include enough jersey/outline detail to distinguish teams; prepare more than one object template when animation or camera scale changes.
