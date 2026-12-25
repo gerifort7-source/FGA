@@ -8,8 +8,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Runs the FC Mobile perception -> decision -> gesture pipeline while the caller confirms
- * that FC Mobile is in the foreground.
+ * Runs the FC Mobile perception -> decision -> gesture pipeline while FC Mobile is foreground.
+ * When another app temporarily becomes foreground, input pauses but screen capture stays alive.
  *
  * The loop deliberately does not start a match, change modes, or infer calibration. A caller
  * must supply calibrated pitch bounds, attack direction, control templates and a foreground
@@ -22,7 +22,6 @@ class FootballAutopilotLoop(
     private val pitch: PitchBounds,
     private val attackDirection: AttackDirection,
     private val isGameForeground: () -> Boolean,
-    private val onGameExit: () -> Unit = {},
     private val intervalMs: Long = DEFAULT_INTERVAL_MS,
     private val onDecision: (FootballDecisionFrame, Boolean) -> Unit = { _, _ -> },
     private val onError: (Throwable) -> Unit = {}
@@ -77,13 +76,9 @@ class FootballAutopilotLoop(
         try {
             // Never send input to another app if the foreground changed between frames.
             if (!isGameForeground()) {
-                // Starting from the companion app is allowed: wait until the game opens.
-                // Once the game has been seen, leaving it stops automation permanently.
-                if (hasEnteredForeground.get()) {
-                    phaseStabilityGate.reset()
-                    stop()
-                    onGameExit()
-                }
+                // The user may return to Assistant or Android may briefly show a system
+                // window. Pause input, reset phase confidence, but keep MediaProjection alive.
+                if (hasEnteredForeground.get()) phaseStabilityGate.reset()
                 return
             }
             hasEnteredForeground.set(true)
@@ -98,8 +93,7 @@ class FootballAutopilotLoop(
             val submitted = if (canDispatch && running.get() && isGameForeground()) {
                 controller.dispatch(decision, executor)
             } else if (running.get() && !isGameForeground()) {
-                stop()
-                onGameExit()
+                phaseStabilityGate.reset()
                 false
             } else {
                 false
