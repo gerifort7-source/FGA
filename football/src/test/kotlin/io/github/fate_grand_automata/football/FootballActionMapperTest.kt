@@ -109,13 +109,13 @@ class FootballActionMapperTest {
     }
 
     @Test
-    fun defensiveClearUsesSameContextualButton() {
+    fun defensiveClearUsesClearButton() {
         val command = mapper.map(
             ActionIntent(GameAction.CLEAR_BALL, 0.9, "Clear danger"),
             listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
         )
 
-        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
+        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
         assertEquals(GestureType.TAP, command.gesture)
     }
 
