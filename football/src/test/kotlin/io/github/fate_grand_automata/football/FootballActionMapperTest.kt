@@ -141,7 +141,7 @@ class FootballActionMapperTest {
     }
 
     @Test
-    fun carryBallFallsBackToCalibratedSprintHoldWhenJoystickIsAbsent() {
+    fun carryBallDoesNotMisuseSprintAsDirectionalMovement() {
         val command = mapper.map(
             ActionIntent(GameAction.CARRY_BALL, 0.9, "Move forward"),
             listOf(
@@ -149,9 +149,23 @@ class FootballActionMapperTest {
             )
         )
 
-        assertEquals(ControlTarget.SPRINT_BUTTON, command.target)
-        assertEquals(GestureType.HOLD, command.gesture)
-        assertEquals(400L, command.holdDurationMs)
+        assertEquals(ControlTarget.VIRTUAL_JOYSTICK, command.target)
+        assertEquals(GestureType.NO_OP, command.gesture)
+    }
+
+    @Test
+    fun autoPlayMeansGameAiHandlesPlayerMovement() {
+        val command = mapper.map(
+            intent = ActionIntent(GameAction.CHASE_BALL, 0.9, "Loose ball"),
+            detectedControls = listOf(
+                DetectedControl(ControlTarget.SPRINT_BUTTON, 0.9, 0.8, 0.1, 0.1)
+            ),
+            autoPlayEnabled = true
+        )
+
+        assertEquals(ControlTarget.VIRTUAL_JOYSTICK, command.target)
+        assertEquals(GestureType.NO_OP, command.gesture)
+        assertEquals(true, command.reason.contains("Auto Play"))
     }
 
     @Test
