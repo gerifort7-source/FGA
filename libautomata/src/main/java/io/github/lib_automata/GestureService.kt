@@ -10,7 +10,6 @@ interface GestureService : AutoCloseable {
     /** Clicks on a given [location]. */
     fun click(location: Location, times: Int = 1)
 
-    /** Keeps one finger pressed at a fixed location for [durationMs]. */
     /**
      * Keeps one finger down while moving it from [start] to [end].
      * Implementations can override this to preserve the touch for [durationMs].
