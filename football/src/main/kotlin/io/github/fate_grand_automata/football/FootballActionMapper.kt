@@ -22,7 +22,7 @@ class FootballActionMapper(
         }
 
         val targetAndDirection = when (intent.action) {
-            GameAction.CARRY_BALL, GameAction.CHASE_BALL -> ControlTarget.VIRTUAL_JOYSTICK to null
+            GameAction.CARRY_BALL, GameAction.CHASE_BALL, GameAction.PRESS, GameAction.CONTAIN -> ControlTarget.VIRTUAL_JOYSTICK to null
             GameAction.PASS -> ControlTarget.PASS_BUTTON to null
             GameAction.PASS_AND_GO -> ControlTarget.PASS_BUTTON to SwipeDirection.DOWN
             GameAction.LOB_PASS -> ControlTarget.PASS_BUTTON to SwipeDirection.UP
@@ -42,8 +42,7 @@ class FootballActionMapper(
             GameAction.FAKE_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.LEFT
             GameAction.SPRINT -> ControlTarget.SPRINT_BUTTON to null
             GameAction.SWITCH_PLAYER -> ControlTarget.SWITCH_PLAYER_BUTTON to null
-            GameAction.CONTAIN -> ControlTarget.CONTAIN_BUTTON to null
-            GameAction.PRESS, GameAction.SECOND_DEFENDER -> ControlTarget.PRESS_BUTTON to null
+            GameAction.SECOND_DEFENDER -> ControlTarget.PRESS_BUTTON to null
             GameAction.TACKLE, GameAction.SLIDE_TACKLE -> ControlTarget.TACKLE_BUTTON to null
             GameAction.CLEAR_BALL -> ControlTarget.CLEAR_BALL_BUTTON to null
             GameAction.GK_RUSH, GameAction.WAIT -> ControlTarget.UNKNOWN to null
@@ -59,7 +58,7 @@ class FootballActionMapper(
 
         if (control == null &&
             target == ControlTarget.VIRTUAL_JOYSTICK &&
-            intent.action in setOf(GameAction.CARRY_BALL, GameAction.CHASE_BALL)
+            intent.action in setOf(GameAction.CARRY_BALL, GameAction.CHASE_BALL, GameAction.PRESS, GameAction.CONTAIN)
         ) {
             return noOp(target, "Virtual joystick is not calibrated; movement is blocked")
         }
