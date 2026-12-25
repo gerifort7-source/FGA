@@ -4,7 +4,7 @@ This branch adds a standalone Android application variant and the first end-to-e
 
 ## Implemented
 
-- Explicit H2H, VS Attack and Manager mode identifiers. H2H and the attacking phases of VSA use direct manual controls. Manager Mode has no individual-player joystick and requires a separate tactics controller.
+- The app lets the user choose Head to Head or VS Attack before capture starts. Both use direct manual left-stick controls; VSA movement is enabled only during the user's attacking phase. Manager Mode has no individual-player joystick and requires a separate tactics controller.
 - An Android foreground service captures the game screen and runs the FC Mobile loop only while FC Mobile is the foreground app.
 - FC Mobile capture uses the full landscape frame without FGO-specific image scaling. Compatible frames are normalized to the profile's 2048×916 reference size; incompatible aspect ratios fail closed.
 - ZIP profile import validates paths, file count, expanded size, template image references, normalized pitch/set-piece bounds and virtual-stick parameters.
