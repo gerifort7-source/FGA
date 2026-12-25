@@ -1,10 +1,11 @@
 package io.github.fate_grand_automata.imaging
 
 import io.github.fate_grand_automata.football.DetectedControl
+import io.github.fate_grand_automata.football.ScreenSignals
 import io.github.fate_grand_automata.football.TrackedEntity
 import io.github.fate_grand_automata.football.TrackedEntityType
-import io.github.fate_grand_automata.football.ScreenSignals
 import io.github.lib_automata.ScreenshotService
+import io.github.lib_automata.Size
 
 /**
  * One-frame bridge between FGA's existing screenshot capture and the FC Mobile
@@ -29,10 +30,39 @@ class FootballHudScanner(
     private val signalTemplates: List<FootballScreenSignalTemplate> = emptyList()
 ) {
     fun scan(): FootballHudScan {
-        val frame = screenshots.takeScreenshot()
-        return try {
-            val controls = detector.detect(frame, templates)
-            val detectedSignals = signalDetector?.detect(frame, signalTemplates) ?: ScreenSignals()
+        val capturedFrame = screenshots.takeScreenshot()
+        var normalizedFrame: io.github.lib_automata.Pattern? = null
+        try {
+            val compatible = FcMobileLandscapeProfile.isCompatibleLandscape(
+                capturedFrame.width,
+                capturedFrame.height
+            )
+            if (!compatible) {
+                // Template coordinates are calibrated for this landscape aspect ratio.
+                // Unknown aspect ratios fail closed rather than sending misaligned touches.
+                return FootballHudScan(
+                    frameWidth = capturedFrame.width,
+                    frameHeight = capturedFrame.height,
+                    controls = emptyList()
+                )
+            }
+
+            val analysisFrame = if (
+                capturedFrame.width == FcMobileLandscapeProfile.REFERENCE_WIDTH &&
+                capturedFrame.height == FcMobileLandscapeProfile.REFERENCE_HEIGHT
+            ) {
+                capturedFrame
+            } else {
+                capturedFrame.resize(
+                    Size(
+                        FcMobileLandscapeProfile.REFERENCE_WIDTH,
+                        FcMobileLandscapeProfile.REFERENCE_HEIGHT
+                    )
+                ).also { normalizedFrame = it }
+            }
+
+            val controls = detector.detect(analysisFrame, templates)
+            val detectedSignals = signalDetector?.detect(analysisFrame, signalTemplates) ?: ScreenSignals()
             val activeControlCount = controls.count {
                 it.target in setOf(
                     io.github.fate_grand_automata.football.ControlTarget.PASS_BUTTON,
@@ -41,21 +71,21 @@ class FootballHudScanner(
                     io.github.fate_grand_automata.football.ControlTarget.CLEAR_BALL_BUTTON
                 )
             }
-            FootballHudScan(
-                frameWidth = frame.width,
-                frameHeight = frame.height,
+            return FootballHudScan(
+                frameWidth = capturedFrame.width,
+                frameHeight = capturedFrame.height,
                 controls = controls,
-                objects = objectDetector?.detect(frame, objectTemplates).orEmpty(),
+                objects = objectDetector?.detect(analysisFrame, objectTemplates).orEmpty(),
                 screenSignals = detectedSignals.copy(
                     gameplayHud = detectedSignals.gameplayHud || activeControlCount >= 3
                 )
             )
         } finally {
-            frame.close()
+            normalizedFrame?.close()
+            capturedFrame.close()
         }
     }
 }
-
 
 /** Converts located visual objects into the platform-independent match model. */
 fun FootballHudScan.toTrackedEntities(): List<TrackedEntity> = objects.mapNotNull { detection ->
