@@ -126,14 +126,49 @@ class FcMobileAutopilotService : Service() {
                 val now = System.currentTimeMillis()
                 if (now - lastStatusUpdate >= STATUS_UPDATE_INTERVAL_MS) {
                     lastStatusUpdate = now
+                    val scan = decision.frame.scan
                     val phase = decision.frame.phase.name
-                    val action = decision.intent.action.name
-                    setStatus("FC Mobile: $phase · $action" +
-                        if (submitted) " · действие отправлено" else " · ожидание")
+                    val possession = decision.frame.match.possession.name
+                    val controlNames = scan.controls
+                        .map { it.target.name }
+                        .distinct()
+                        .joinToString(",")
+                        .ifBlank { "нет" }
+                    val counts = scan.objects.groupingBy { it.kind.name }.eachCount()
+                    val objectSummary = listOf(
+                        "BALL=${counts["BALL"] ?: 0}",
+                        "SELECTED=${counts["CONTROLLED_PLAYER"] ?: 0}",
+                        "TEAM=${counts["TEAMMATE"] ?: 0}",
+                        "OPP=${counts["OPPONENT"] ?: 0}"
+                    ).joinToString(" ")
+                    val command = decision.command
+                    val direction = command.direction?.name ?: "-"
+                    val diagnostic = "FCM ${scan.frameWidth}x${scan.frameHeight} | " +
+                        "phase=$phase | possession=$possession | " +
+                        "controls=[$controlNames] | $objectSummary | " +
+                        "intent=${decision.intent.action} | " +
+                        "command=${command.target}/${command.gesture}/$direction | " +
+                        "confidence=${"%.2f".format(java.util.Locale.US, command.confidence)} | " +
+                        "sent=$submitted | reason=${command.reason}"
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+                        .edit()
+                        .putString(KEY_DIAGNOSTICS, diagnostic)
+                        .apply()
+                    setStatus(diagnostic)
                 }
             },
             onError = { error ->
                 Timber.e(error, "FC Mobile frame processing failed; current frame skipped")
+                val message = "Ошибка кадра: ${error.message ?: error.javaClass.simpleName}"
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_DIAGNOSTICS, message)
+                    .apply()
+                val now = System.currentTimeMillis()
+                if (now - lastStatusUpdate >= STATUS_UPDATE_INTERVAL_MS) {
+                    lastStatusUpdate = now
+                    setStatus(message)
+                }
             }
         ).also { check(it.start()) { "Autopilot loop is already running" } }
     }
@@ -239,6 +274,7 @@ class FcMobileAutopilotService : Service() {
         const val NOTIFICATION_ID = 7732
         const val PREFERENCES = "fc_mobile_autopilot"
         const val KEY_STATUS = "status"
+        const val KEY_DIAGNOSTICS = "diagnostics"
         const val STATUS_UPDATE_INTERVAL_MS = 1_500L
 
         fun start(
