@@ -42,7 +42,8 @@ class FootballMatchController(
         val command = actionMapper.map(
             intent = intent,
             detectedControls = frame.scan.controls,
-            joystickDirection = movementDirection
+            joystickDirection = movementDirection,
+            autoPlayEnabled = frame.match.autoPlayEnabled
         )
         return FootballDecisionFrame(frame, intent, command)
     }
