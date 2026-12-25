@@ -55,6 +55,9 @@ class FcMobileAutopilotService : Service() {
         if (loop != null || modelLoadingThread?.isAlive == true) return START_NOT_STICKY
 
         try {
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_CAPTURE_READY, false)
+                .apply()
             startForegroundNotification()
             val projectionData = intent?.projectionData()
                 ?: error("Android screen-capture permission is missing")
@@ -65,6 +68,13 @@ class FcMobileAutopilotService : Service() {
             val capture = requireNotNull(screenshotServiceHolder.screenshotService) {
                 "Android screenshot service could not be initialized"
             }
+            check(capture.isReady) {
+                "Android could not create the screen-capture virtual display"
+            }
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_CAPTURE_READY, true)
+                .apply()
+            setStatus("Экран подключён. Следующий шаг — запустить FC Mobile.")
             check(TapperService.instance != null) {
                 "Enable the FC Mobile Assistant accessibility service in Android settings"
             }
@@ -294,6 +304,9 @@ class FcMobileAutopilotService : Service() {
             neuralVision?.close()
             neuralVision = null
             screenshotServiceHolder.close()
+            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                .putBoolean(KEY_CAPTURE_READY, false)
+                .apply()
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -323,6 +336,7 @@ class FcMobileAutopilotService : Service() {
         const val NOTIFICATION_ID = 7732
         const val PREFERENCES = "fc_mobile_autopilot"
         const val KEY_STATUS = "status"
+        const val KEY_CAPTURE_READY = "capture_ready"
         const val KEY_DIAGNOSTICS = "diagnostics"
         const val STATUS_UPDATE_INTERVAL_MS = 1_500L
 
