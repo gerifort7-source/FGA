@@ -51,23 +51,54 @@ class RfDetrNanoLiteRt(
     private val graphBLogitsSlot: Int
 
     private var closed = false
+    private val ownedResources = mutableListOf<AutoCloseable>()
+    val activeAccelerator: Accelerator
 
     init {
         require(scoreThreshold in 0.05f..0.95f)
         val created = mutableListOf<AutoCloseable>()
         try {
-            graphA = CompiledModel.create(
-                context.assets,
-                "$ASSET_DIRECTORY/$MODEL_A",
-                CompiledModel.Options(accelerator),
-                null
-            ).also(created::add)
-            graphB = CompiledModel.create(
-                context.assets,
-                "$ASSET_DIRECTORY/$MODEL_B",
-                CompiledModel.Options(accelerator),
-                null
-            ).also(created::add)
+            var selectedA: CompiledModel? = null
+            var selectedB: CompiledModel? = null
+            var selected: Accelerator? = null
+            val candidates = if (accelerator == Accelerator.GPU) {
+                listOf(Accelerator.GPU, Accelerator.CPU)
+            } else {
+                listOf(accelerator)
+            }
+            var lastFailure: Throwable? = null
+            for (candidate in candidates) {
+                var candidateA: CompiledModel? = null
+                try {
+                    candidateA = CompiledModel.create(
+                        context.assets,
+                        "$ASSET_DIRECTORY/$MODEL_A",
+                        CompiledModel.Options(candidate),
+                        null
+                    )
+                    val candidateB = CompiledModel.create(
+                        context.assets,
+                        "$ASSET_DIRECTORY/$MODEL_B",
+                        CompiledModel.Options(candidate),
+                        null
+                    )
+                    selectedA = candidateA
+                    selectedB = candidateB
+                    selected = candidate
+                    break
+                } catch (failure: Throwable) {
+                    candidateA?.let { runCatching { it.close() } }
+                    lastFailure = failure
+                }
+            }
+
+            graphA = requireNotNull(selectedA) {
+                "LiteRT could not compile RF-DETR on GPU or CPU: ${lastFailure?.message}"
+            }.also(created::add)
+            graphB = requireNotNull(selectedB) {
+                "LiteRT could not compile RF-DETR graph B: ${lastFailure?.message}"
+            }.also(created::add)
+            activeAccelerator = requireNotNull(selected)
 
             graphAInputs = graphA.createInputBuffers().also(created::addAll)
             graphAOutputs = graphA.createOutputBuffers().also(created::addAll)
@@ -87,8 +118,6 @@ class RfDetrNanoLiteRt(
         }
         ownedResources.addAll(created)
     }
-
-    private val ownedResources = mutableListOf<AutoCloseable>()
 
     data class Detection(
         val cocoClassId: Int,
