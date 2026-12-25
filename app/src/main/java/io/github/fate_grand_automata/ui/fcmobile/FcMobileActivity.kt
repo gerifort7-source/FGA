@@ -159,6 +159,12 @@ class FcMobileActivity : ComponentActivity() {
         ).getString(FcMobileAutopilotService.KEY_STATUS, null)
         if (!serviceStatus.isNullOrBlank()) {
             statusMessage = serviceStatus
+            if (serviceStatus.startsWith("Не удалось") ||
+                serviceStatus.startsWith("Автопилот остановлен") ||
+                serviceStatus.startsWith("FC Mobile закрыта")
+            ) {
+                captureReady = false
+            }
         }
     }
 
@@ -217,6 +223,11 @@ private fun FcMobileHome(
         Text("FC MOBILE AUTOPILOT", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(12.dp))
         Text("Подготовка подключения", style = MaterialTheme.typography.titleMedium)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            "Нейросеть: RF-DETR Nano · LiteRT GPU/CPU · полностью локально, без платного API",
+            style = MaterialTheme.typography.bodySmall
+        )
         Spacer(modifier = Modifier.height(20.dp))
         Text(if (gameInstalled) "✓ FC Mobile установлена" else "✕ FC Mobile не найдена")
         Spacer(modifier = Modifier.height(8.dp))
