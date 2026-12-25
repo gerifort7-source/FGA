@@ -54,6 +54,29 @@ jobs:
           echo "FGA_VERSION_CODE=$VERSION_CODE" >>${GITHUB_ENV}
           echo "FGA_VERSION_NAME=$VERSION_NAME" >>${GITHUB_ENV}
 
+      - name: Download free RF-DETR Nano LiteRT model weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          model_dir="app/src/main/assets/fc_mobile_ai"
+          mkdir -p "$model_dir"
+
+          base_url="https://huggingface.co/litert-community/RF-DETR-Nano-LiteRT/resolve/main"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$base_url/rfdetr_graphA_fp16.tflite?download=true" \
+            --output "$model_dir/rfdetr_graphA_fp16.tflite"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$base_url/rfdetr_graphB_fp16.tflite?download=true" \
+            --output "$model_dir/rfdetr_graphB_fp16.tflite"
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://www.apache.org/licenses/LICENSE-2.0.txt" \
+            --output "$model_dir/LICENSE-APACHE-2.0.txt"
+
+          test "$(stat -c%s "$model_dir/rfdetr_graphA_fp16.tflite")" -gt 45000000
+          test "$(stat -c%s "$model_dir/rfdetr_graphB_fp16.tflite")" -gt 7000000
+          test "$(stat -c%s "$model_dir/LICENSE-APACHE-2.0.txt")" -gt 9000
+          echo "RF-DETR Nano model assets downloaded and size-checked."
+
       - name: Run unit tests
         run: ./gradlew test
 
