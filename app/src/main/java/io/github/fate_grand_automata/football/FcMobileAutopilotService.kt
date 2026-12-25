@@ -80,7 +80,8 @@ class FcMobileAutopilotService : Service() {
         val executor = FootballGestureExecutor(
             gestures = FcMobileAccessibilityGestures(),
             screenWidth = screen.widthPixels,
-            screenHeight = screen.heightPixels
+            screenHeight = screen.heightPixels,
+            joystickMoveDurationMs = loaded.virtualJoystick.moveDurationMs
         )
         val scanner = FootballHudScanner(
             screenshots = capture,
@@ -89,7 +90,8 @@ class FcMobileAutopilotService : Service() {
             objectDetector = FootballObjectTemplateDetector(),
             objectTemplates = loaded.objects,
             signalDetector = FootballScreenSignalDetector(),
-            signalTemplates = loaded.signals
+            signalTemplates = loaded.signals,
+            virtualJoystick = loaded.virtualJoystick
         )
         val observer = FootballMatchObserver(
             scanner = scanner,
