@@ -29,6 +29,9 @@ class FootballAutopilotLoop(
 ) : Closeable {
     private val running = AtomicBoolean(false)
     private val hasEnteredForeground = AtomicBoolean(false)
+    private var lastActionSignature: String? = null
+    private var lastActionAtMs = 0L
+    private var cornerAlreadySelected = false
     private val scheduler: ScheduledExecutorService =
         Executors.newSingleThreadScheduledExecutor { runnable ->
             Thread(runnable, "fc-mobile-autopilot").apply { isDaemon = true }
@@ -85,20 +88,59 @@ class FootballAutopilotLoop(
 
             val decision = controller.analyzeFrame(mode, pitch, attackDirection)
 
+            // A corner receiver is selected once per corner phase. In normal play,
+            // throttle repeated identical gestures so a stale frame cannot spam a button.
+            val canDispatch = canDispatch(decision, System.currentTimeMillis())
             // Re-check immediately before dispatch; foreground can change during CV analysis.
-            val submitted = if (running.get() && isGameForeground()) {
+            val submitted = if (canDispatch && running.get() && isGameForeground()) {
                 controller.dispatch(decision, executor)
-            } else {
+            } else if (running.get() && !isGameForeground()) {
                 stop()
                 onGameExit()
                 false
+            } else {
+                false
             }
 
+            if (submitted) markDispatched(decision, System.currentTimeMillis())
+            if (decision.frame.phase != MatchPhase.CORNER_KICK) cornerAlreadySelected = false
             onDecision(decision, submitted)
         } catch (error: Throwable) {
             onError(error)
             // A capture/detector failure must not terminate the scheduler or reuse stale input.
         }
+    }
+
+    private fun canDispatch(decision: FootballDecisionFrame, nowMs: Long): Boolean {
+        if (decision.frame.phase == MatchPhase.CORNER_KICK) {
+            return !cornerAlreadySelected
+        }
+        if (decision.frame.phase != MatchPhase.IN_PLAY) return false
+        if (decision.intent.action == GameAction.WAIT ||
+            decision.command.gesture == GestureType.NO_OP
+        ) return false
+
+        val signature = listOf(
+            decision.intent.action.name,
+            decision.command.target.name,
+            decision.command.gesture.name,
+            decision.command.direction?.name.orEmpty()
+        ).joinToString(":")
+        return signature != lastActionSignature || nowMs - lastActionAtMs >= ACTION_REPEAT_COOLDOWN_MS
+    }
+
+    private fun markDispatched(decision: FootballDecisionFrame, nowMs: Long) {
+        if (decision.frame.phase == MatchPhase.CORNER_KICK) {
+            cornerAlreadySelected = true
+            return
+        }
+        lastActionSignature = listOf(
+            decision.intent.action.name,
+            decision.command.target.name,
+            decision.command.gesture.name,
+            decision.command.direction?.name.orEmpty()
+        ).joinToString(":")
+        lastActionAtMs = nowMs
     }
 
     override fun close() {
@@ -110,5 +152,6 @@ class FootballAutopilotLoop(
         const val DEFAULT_INTERVAL_MS = 250L
         const val MIN_INTERVAL_MS = 100L
         const val MAX_INTERVAL_MS = 2_000L
+        const val ACTION_REPEAT_COOLDOWN_MS = 1_100L
     }
 }
