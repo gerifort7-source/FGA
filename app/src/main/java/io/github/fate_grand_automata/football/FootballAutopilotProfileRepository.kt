@@ -250,7 +250,7 @@ object FootballAutopilotProfileRepository {
     private fun parseVirtualJoystick(json: JSONObject?): VirtualJoystickProfile {
         val value = json ?: JSONObject()
         return VirtualJoystickProfile(
-            mode = enumValueOf(value.optString("mode", VirtualJoystickMode.FLOATING.name)),
+            mode = enumValueOf(value.optString("mode", VirtualJoystickMode.FIXED.name)),
             anchorX = value.optDouble("anchorX", 0.15),
             anchorY = value.optDouble("anchorY", 0.76),
             radiusX = value.optDouble("radiusX", 0.04),
