@@ -15,7 +15,8 @@ class FootballActionMapper(
     fun map(
         intent: ActionIntent,
         detectedControls: List<DetectedControl>,
-        joystickDirection: SwipeDirection? = null
+        joystickDirection: SwipeDirection? = null,
+        autoPlayEnabled: Boolean = false
     ): TouchCommand {
         if (intent.action == GameAction.WAIT || intent.confidence < minimumActionConfidence) {
             return noOp(ControlTarget.UNKNOWN, "Action is WAIT or below the dispatch confidence threshold")
@@ -57,23 +58,23 @@ class FootballActionMapper(
             else -> null
         }
 
-        // This user's captured HUD has no persistent joystick glyph. When a carry/chase
-        // proposal cannot use a detected joystick, a short sprint hold is the only
-        // calibrated movement primitive exposed by the visible HUD.
         if (control == null &&
             target == ControlTarget.VIRTUAL_JOYSTICK &&
             intent.action in setOf(GameAction.CARRY_BALL, GameAction.CHASE_BALL)
         ) {
-            target = ControlTarget.SPRINT_BUTTON
-            control = detectedControls.firstOrNull { it.target == target }
+            val reason = if (autoPlayEnabled) {
+                "FC Mobile Auto Play is active; let the game AI move the active player"
+            } else {
+                "No joystick was detected; enable FC Mobile Auto Play or calibrate the joystick"
+            }
+            return noOp(target, reason)
         }
 
         control ?: return noOp(target, "Required on-screen control was not detected")
 
         val planned = gesturePlanner.plan(
             control = control,
-            requestedHoldMs = requestedHoldMs
-                ?: if (intent.action in setOf(GameAction.CARRY_BALL, GameAction.CHASE_BALL)) 400L else null,
+            requestedHoldMs = requestedHoldMs,
             requestedDirection = requestedDirection,
             joystickDirection = if (target == ControlTarget.VIRTUAL_JOYSTICK) joystickDirection else null
         )
