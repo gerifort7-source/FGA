@@ -15,7 +15,7 @@ class FootballMovementDirectionResolver(
         attackDirection: AttackDirection
     ): SwipeDirection? = when (action) {
         GameAction.CARRY_BALL -> attackDirection.toSwipeDirection()
-        GameAction.CHASE_BALL -> directionToBall(entities)
+        GameAction.CHASE_BALL, GameAction.PRESS, GameAction.CONTAIN -> directionToBall(entities)
         else -> null
     }
 

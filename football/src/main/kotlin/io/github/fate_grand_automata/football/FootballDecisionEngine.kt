@@ -15,6 +15,10 @@ enum class MatchPhase {
     MENU,
     KICKOFF,
     CORNER_KICK,
+    FREE_KICK,
+    PENALTY,
+    THROW_IN,
+    GOAL_KICK,
     IN_PLAY,
     PAUSED,
     REPLAY,
@@ -44,6 +48,7 @@ enum class GameAction {
     SHOOT,
     FINESSE_SHOT,
     CHIP_SHOT,
+    POWER_SHOT,
     FAKE_SHOT,
     SPRINT,
     CHASE_BALL,
@@ -67,6 +72,10 @@ data class ScreenSignals(
     val replayIndicator: Boolean = false,
     val kickoffOverlay: Boolean = false,
     val cornerKickOverlay: Boolean = false,
+    val freeKickOverlay: Boolean = false,
+    val penaltyOverlay: Boolean = false,
+    val throwInOverlay: Boolean = false,
+    val goalKickOverlay: Boolean = false,
     val matchClock: Boolean = false,
     val scoreboard: Boolean = false,
     val gameplayHud: Boolean = false
@@ -78,8 +87,12 @@ class ScreenPhaseClassifier {
         signals.pausePanel -> MatchPhase.PAUSED
         signals.replayIndicator -> MatchPhase.REPLAY
         signals.cornerKickOverlay -> MatchPhase.CORNER_KICK
+        signals.freeKickOverlay -> MatchPhase.FREE_KICK
+        signals.penaltyOverlay -> MatchPhase.PENALTY
+        signals.throwInOverlay -> MatchPhase.THROW_IN
+        signals.goalKickOverlay -> MatchPhase.GOAL_KICK
         signals.kickoffOverlay -> MatchPhase.KICKOFF
-        signals.gameplayHud && signals.matchClock && signals.scoreboard -> MatchPhase.IN_PLAY
+        signals.gameplayHud -> MatchPhase.IN_PLAY
         else -> MatchPhase.UNKNOWN
     }
 }
@@ -176,6 +189,10 @@ class FootballDecisionEngine(
     }
 
     private fun attack(mode: FootballMode, observation: MatchObservation): ActionIntent {
+        if (observation.nearOwnGoal && observation.pressure >= 0.72) {
+            return ActionIntent(GameAction.CLEAR_BALL, 0.8, "Clear the ball under pressure in the defensive third")
+        }
+
         if (observation.attackProgress >= 0.82 && observation.forwardLaneOpen) {
             return ActionIntent(GameAction.SHOOT, 0.78, "Advanced attacking position with an open lane")
         }

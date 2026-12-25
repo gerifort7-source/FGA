@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,33 +30,62 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.fate_grand_automata.accessibility.TapperService
-import io.github.fate_grand_automata.runner.ScriptRunnerService
+import io.github.fate_grand_automata.football.FcMobileAutopilotService
+import io.github.fate_grand_automata.football.FootballAutopilotProfileRepository
+import io.github.fate_grand_automata.football.FootballMode
+import java.io.IOException
 
-/**
- * Standalone FC Mobile setup and diagnostics screen.
- *
- * It requests Android's explicit screen-capture consent and reuses FGA's existing
- * foreground capture service. It deliberately does not enable automatic gestures:
- * visual templates and on-device calibration are required before dispatch is safe.
- */
+/** Standalone FC Mobile setup, profile import and autopilot controls. */
 class FcMobileActivity : ComponentActivity() {
     private var captureReady by mutableStateOf(false)
     private var accessibilityReady by mutableStateOf(false)
     private var gameInstalled by mutableStateOf(false)
-    private var statusMessage by mutableStateOf("Проверьте разрешения перед запуском автопилота.")
+    private var profileReady by mutableStateOf(false)
+    private var selectedMode by mutableStateOf(FootballMode.HEAD_TO_HEAD)
+    private var statusMessage by mutableStateOf(
+        "Импортируйте профиль калибровки перед запуском автопилота."
+    )
 
     private val projectionConsent = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val data = result.data
         if (result.resultCode == RESULT_OK && data != null) {
-            ScriptRunnerService.mediaProjectionToken = data
-            ScriptRunnerService.startService(this)
-            captureReady = true
-            statusMessage = "Разрешение на захват экрана получено. Служба захвата запущена."
+            try {
+                FcMobileAutopilotService.start(this, data, selectedMode)
+                captureReady = true
+                statusMessage = "Автопилот вооружён. Теперь откройте FC Mobile."
+            } catch (error: RuntimeException) {
+                captureReady = false
+                statusMessage = "Не удалось запустить службу: ${error.message}"
+            }
         } else {
             captureReady = false
             statusMessage = "Разрешение на захват экрана не предоставлено."
+        }
+    }
+
+    private val profilePicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            statusMessage = "Проверка и установка профиля..."
+            Thread {
+                try {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FootballAutopilotProfileRepository.install(this, input)
+                    } ?: throw IOException("Не удалось открыть ZIP-файл")
+                    runOnUiThread {
+                        profileReady = FootballAutopilotProfileRepository.isInstalled(this)
+                        statusMessage = "Профиль калибровки установлен."
+                    }
+                } catch (error: Exception) {
+                    runOnUiThread {
+                        profileReady = FootballAutopilotProfileRepository.isInstalled(this)
+                        statusMessage = "Ошибка профиля: ${error.message}"
+                    }
+                }
+            }.start()
         }
     }
 
@@ -68,13 +99,26 @@ class FcMobileActivity : ComponentActivity() {
                         gameInstalled = gameInstalled,
                         accessibilityReady = accessibilityReady,
                         captureReady = captureReady,
+                        profileReady = profileReady,
+                        selectedMode = selectedMode,
                         statusMessage = statusMessage,
+                        onSelectMode = ::selectMode,
                         onOpenAccessibilitySettings = {
                             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                         },
+                        onImportProfile = {
+                            profilePicker.launch(
+                                arrayOf("application/zip", "application/x-zip-compressed")
+                            )
+                        },
                         onConnectCapture = ::requestScreenCapture,
                         onLaunchGame = ::launchGame,
-                        onRefresh = ::refreshStatus,
+                        onStopAutopilot = {
+                            FcMobileAutopilotService.stop(this)
+                            captureReady = false
+                            statusMessage = "Автопилот остановлен."
+                        },
+                        onRefresh = ::refreshStatus
                     )
                 }
             }
@@ -86,9 +130,42 @@ class FcMobileActivity : ComponentActivity() {
         refreshStatus()
     }
 
+    private fun selectMode(mode: FootballMode) {
+        if (captureReady) return
+        selectedMode = mode
+        getSharedPreferences(MODE_PREFERENCES, MODE_PRIVATE)
+            .edit()
+            .putString(KEY_SELECTED_MODE, mode.name)
+            .apply()
+        statusMessage = if (mode == FootballMode.HEAD_TO_HEAD) {
+            "Выбран Head to Head: ручное управление левым стиком."
+        } else {
+            "Выбран VS Attack: ручное управление во время собственной атаки."
+        }
+    }
+
     private fun refreshStatus() {
+        selectedMode = getSharedPreferences(MODE_PREFERENCES, MODE_PRIVATE)
+            .getString(KEY_SELECTED_MODE, FootballMode.HEAD_TO_HEAD.name)
+            ?.let { runCatching { enumValueOf<FootballMode>(it) }.getOrNull() }
+            ?.takeIf { it == FootballMode.HEAD_TO_HEAD || it == FootballMode.VS_ATTACK }
+            ?: FootballMode.HEAD_TO_HEAD
         gameInstalled = packageManager.getLaunchIntentForPackage(FC_MOBILE_PACKAGE) != null
         accessibilityReady = isAccessibilityServiceEnabled(this, TapperService::class.java)
+        profileReady = FootballAutopilotProfileRepository.isInstalled(this)
+        val serviceStatus = getSharedPreferences(
+            FcMobileAutopilotService.PREFERENCES,
+            MODE_PRIVATE
+        ).getString(FcMobileAutopilotService.KEY_STATUS, null)
+        if (!serviceStatus.isNullOrBlank()) {
+            statusMessage = serviceStatus
+            if (serviceStatus.startsWith("Не удалось") ||
+                serviceStatus.startsWith("Автопилот остановлен") ||
+                serviceStatus.startsWith("FC Mobile закрыта")
+            ) {
+                captureReady = false
+            }
+        }
     }
 
     private fun requestScreenCapture() {
@@ -103,6 +180,8 @@ class FcMobileActivity : ComponentActivity() {
 
     companion object {
         private const val FC_MOBILE_PACKAGE = "com.ea.gp.fifamobile"
+        private const val MODE_PREFERENCES = "fc_mobile_setup"
+        private const val KEY_SELECTED_MODE = "selected_mode"
 
         private fun isAccessibilityServiceEnabled(context: Context, service: Class<*>): Boolean {
             val expected = ComponentName(context, service).flattenToString()
@@ -122,52 +201,102 @@ private fun FcMobileHome(
     gameInstalled: Boolean,
     accessibilityReady: Boolean,
     captureReady: Boolean,
+    profileReady: Boolean,
+    selectedMode: FootballMode,
     statusMessage: String,
+    onSelectMode: (FootballMode) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
+    onImportProfile: () -> Unit,
     onConnectCapture: () -> Unit,
     onLaunchGame: () -> Unit,
-    onRefresh: () -> Unit,
+    onStopAutopilot: () -> Unit,
+    onRefresh: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 28.dp, vertical = 24.dp),
+            .padding(horizontal = 28.dp, vertical = 24.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Center
     ) {
         Text("FC MOBILE AUTOPILOT", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(12.dp))
+        Text("Подготовка подключения", style = MaterialTheme.typography.titleMedium)
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
-            "Подготовка подключения",
-            style = MaterialTheme.typography.titleMedium,
+            "Нейросеть: RF-DETR Nano · LiteRT GPU/CPU · полностью локально, без платного API",
+            style = MaterialTheme.typography.bodySmall
         )
         Spacer(modifier = Modifier.height(20.dp))
         Text(if (gameInstalled) "✓ FC Mobile установлена" else "✕ FC Mobile не найдена")
         Spacer(modifier = Modifier.height(8.dp))
-        Text(if (accessibilityReady) "✓ Служба специальных возможностей включена" else "○ Требуется служба специальных возможностей")
+        Text(
+            if (accessibilityReady) {
+                "✓ Служба управления Android включена"
+            } else {
+                "○ Требуется служба управления Android"
+            }
+        )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(if (captureReady) "✓ Разрешение захвата экрана получено" else "○ Требуется разрешение захвата экрана")
-        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            if (profileReady) {
+                "✓ Профиль распознавания установлен"
+            } else {
+                "○ Требуется профиль калибровки ZIP"
+            }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(if (captureReady) "✓ Автопилот вооружён" else "○ Захват экрана не подключён")
+        Spacer(modifier = Modifier.height(16.dp))
+        Text("Режим ручного управления", style = MaterialTheme.typography.titleMedium)
+        Spacer(modifier = Modifier.height(6.dp))
         Button(
-            onClick = onOpenAccessibilitySettings,
-            modifier = Modifier.fillMaxWidth(),
+            onClick = { onSelectMode(FootballMode.HEAD_TO_HEAD) },
+            enabled = !captureReady,
+            modifier = Modifier.fillMaxWidth()
         ) {
+            Text(if (selectedMode == FootballMode.HEAD_TO_HEAD) "✓ Head to Head" else "Head to Head")
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Button(
+            onClick = { onSelectMode(FootballMode.VS_ATTACK) },
+            enabled = !captureReady,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (selectedMode == FootballMode.VS_ATTACK) "✓ VS Attack" else "VS Attack")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(onClick = onOpenAccessibilitySettings, modifier = Modifier.fillMaxWidth()) {
             Text("Настроить управление Android")
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Button(onClick = onImportProfile, modifier = Modifier.fillMaxWidth()) {
+            Text("Импортировать профиль калибровки")
         }
         Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = onConnectCapture,
-            modifier = Modifier.fillMaxWidth(),
+            enabled = accessibilityReady && profileReady && gameInstalled && !captureReady,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Подключить захват экрана")
+            Text("Подключить экран и вооружить автопилот")
         }
         Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = onLaunchGame,
-            enabled = gameInstalled,
-            modifier = Modifier.fillMaxWidth(),
+            enabled = gameInstalled && captureReady,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text("Открыть FC Mobile")
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Button(
+            onClick = onStopAutopilot,
+            enabled = captureReady,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Остановить автопилот")
         }
         Spacer(modifier = Modifier.height(10.dp))
         Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
@@ -177,8 +306,12 @@ private fun FcMobileHome(
         Text(statusMessage, style = MaterialTheme.typography.bodyMedium)
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            "Автоматические действия пока заблокированы до калибровки HUD и проверки распознавания на реальном экране. Это защищает от случайных нажатий.",
-            style = MaterialTheme.typography.bodySmall,
+            "Автопилот работает только при открытой FC Mobile. " +
+                "При выходе из игры управление автоматически прекращается. " +
+                "Управление: левый виртуальный стик. Не требуется отдельная настройка " +
+                "Floating Virtual Stick; Auto Play не является режимом нашего автопилота. " +
+                "Если игрок не двигается, обновите статус и проверьте диагностику.",
+            style = MaterialTheme.typography.bodySmall
         )
     }
 }

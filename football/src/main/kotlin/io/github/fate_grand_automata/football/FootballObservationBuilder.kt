@@ -79,6 +79,7 @@ class FootballObservationBuilder(
         val ownDistance = nearestOwn?.let { distance(it, ball) }
         val opponentDistance = nearestOpponent?.let { distance(it, ball) }
         val possession = when {
+            ownDistance == null && opponentDistance == null -> Possession.UNKNOWN
             ownDistance != null && ownDistance <= possessionRadius &&
                 (opponentDistance == null || ownDistance <= opponentDistance) -> Possession.PLAYER
             opponentDistance != null && opponentDistance <= possessionRadius -> Possession.OPPONENT

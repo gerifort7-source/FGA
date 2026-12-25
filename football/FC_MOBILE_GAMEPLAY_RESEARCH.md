@@ -54,7 +54,7 @@ EA's legacy official controls guide remains useful for the semantic mapping belo
 | Second defender | Double tap field in legacy gesture controls | not yet implemented as a timed double tap |
 | Goalkeeper rush | Tap goalkeeper in legacy gesture controls | requires goalkeeper detection |
 
-Important: an arrow marker is a hint that a directional variation is available. It is not itself an instruction to swipe. The tactical layer must request the specific variation. The planner now defaults to TAP unless an explicit directional action is selected.
+Important: the right-side contextual control is one physical target whose label/action changes with the match context: CLEAR while defending, SHOOT while attacking. The target is detected once as CLEAR_BALL_BUTTON; the decision layer chooses defensive clearance or a shot based on possession and field context. An arrow marker alone is never an instruction to swipe. Directional shot/pass variants are sent only when the tactical layer explicitly requests them. For the shoot control, EA documents right=Power Shot, down=Finesse and up=Chip; left remains the separate Fake Shot feint.
 
 ## 3. Set pieces
 
@@ -111,6 +111,8 @@ Settings recommendations are not hard-coded: the app must read/ask the user to c
 
 Implemented in this branch:
 - Mode-specific guardrails: Manager Mode never emits direct on-pitch actions; VSA does not emit H2H defensive controls for opponent possession.
+- Contextual CLEAR/SHOOT button routing from the same detected control.
+- Four attacking shot choices: standard, finesse, chip and power; Fake Shot remains a separate feint action.
 - Explicit gesture mappings for directional passing and shooting variants.
 - Arrow markers alone no longer force a swipe; a directional action must be selected by policy.
 - Screenshot-derived broad HUD search windows and corner target candidate/ranking/tap interfaces.
@@ -129,6 +131,7 @@ Not yet implemented:
 - EA FC Mobile 27 Game Plans Deep Dive: https://www.ea.com/games/ea-sports-fc/fc-mobile/news/fcm27-game-plans-deep-dive
 - EA FC Mobile 26 Gameplay Deep Dive: https://www.ea.com/games/ea-sports-fc/fc-mobile/news/fc-mobile-26-update-gameplay
 - EA official Button Controls guide (legacy FIFA Mobile reference): https://www.ea.com/news/gameplay-guide-button-controls
+- EA official Impact Controls / Power Shot guide: https://careers.ea.com/games/ea-sports-fc/fc-mobile/news/fc-mobile-gameplay-deep-dive
 - EA official Gesture Controls guide (legacy FIFA Mobile reference): https://www.ea.com/ea-originals/news/gameplay-controls-guide-gesture-controls
 - EA official Set Pieces guide: https://www.ea.com/inside-ea/news/gameplay-controls-guide-set-pieces
 - FC Mobile LABO control settings guide (community reference): https://fcm-labo.com/fc-mobile/beginner-guide/best-control-settings/
