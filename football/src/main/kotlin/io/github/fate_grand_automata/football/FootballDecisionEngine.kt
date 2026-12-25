@@ -111,7 +111,8 @@ data class MatchObservation(
     val forwardLaneOpen: Boolean = false,
     val teammateAvailable: Boolean = false,
     val playerStamina: Double = 1.0,
-    val nearOwnGoal: Boolean = false
+    val nearOwnGoal: Boolean = false,
+    val autoPlayEnabled: Boolean = false
 ) {
     init {
         require(attackProgress in 0.0..1.0) { "attackProgress must be in [0, 1]" }
