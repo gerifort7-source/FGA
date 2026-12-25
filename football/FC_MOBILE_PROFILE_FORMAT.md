@@ -121,7 +121,7 @@ The `CLEAR_BALL_BUTTON` entry represents only the visible clearance control. A s
 
 ## Current limitations
 
-This profile format is a calibration interface, not a pre-trained model. Template matching can fail when sprites animate, overlap, rotate or change scale; do not lower confidence thresholds just to force actions.
+This profile format is a calibration interface, not a pre-trained model. Template matching can fail when sprites animate, overlap, rotate or change scale. The generic COCO detector can also miss FC Mobile's stylized graphics. Do not lower confidence thresholds just to force actions; fine-tune a detector on actual game frames before relying on fully autonomous play.
 
 The current runtime drives the left virtual joystick itself. While carrying the ball, it initially steers toward the calibrated attack direction; while chasing or pressing, it steers toward the observed ball position. This is a first-pass movement policy, not a complete football strategy. The floating-stick anchor/radius must be verified on the OnePlus Nord 4 before unattended matches.
 
