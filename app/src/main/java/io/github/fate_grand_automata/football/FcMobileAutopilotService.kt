@@ -83,18 +83,19 @@ class FcMobileAutopilotService : Service() {
                 var createdModel: RfDetrNanoLiteRt? = null
                 try {
                     // GPU graph compilation can take several seconds; never block Android's main thread.
-                    createdModel = RfDetrNanoLiteRt(this)
+                    val loadedModel = RfDetrNanoLiteRt(this)
+                    createdModel = loadedModel
                     synchronized(lifecycleLock) {
                         if (stopping) {
-                            createdModel.close()
+                            loadedModel.close()
                             return@synchronized
                         }
-                        neuralVision = createdModel
+                        neuralVision = loadedModel
                         startLoop(capture, loadedProfile)
                     }
                     if (!stopping) {
                         setStatus(
-                            "Локальная нейросеть готова: ${createdModel.activeAccelerator}. " +
+                            "Локальная нейросеть готова: ${loadedModel.activeAccelerator}. " +
                                 "Откройте FC Mobile — управление начнётся только в матче."
                         )
                     }
