@@ -13,7 +13,7 @@ This branch adds a standalone Android application variant and the first end-to-e
 - A first-pass observation builder estimates possession, attack progress, pressure, teammate availability and danger near own goal.
 - A deterministic tactical policy maps observations to action intents, and a one-frame controller maps those intents to detected controls.
 - Accessibility input supports tap, hold, directional swipe and explicit joystick movement. The Android adapter waits for gesture completion or failure.
-- Repeated identical actions are throttled; a corner receiver is selected at most once while the corner phase remains active.
+- A match phase must be confirmed on two consecutive frames before any input is sent; repeated identical actions are throttled, and a corner receiver is selected at most once while the corner phase remains active.
 - Corner target selection ranks visible teammates inside a calibrated penalty area and rejects ambiguous or tightly marked candidates.
 - Search regions for the four visible right-side controls are calibrated from the supplied 2048×916 H2H screenshot; actual tap positions are still detected from each current frame.
 - Unit tests cover the pure Kotlin decision, gesture, action-mapping, observation and corner-planning components.
