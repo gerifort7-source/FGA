@@ -50,8 +50,7 @@ class FootballMatchObserver(
             phase = phase,
             entities = scan.toTrackedEntities(),
             pitch = pitch,
-            attackDirection = attackDirection,
-            autoPlayEnabled = scan.screenSignals.autoPlayIndicator
+            attackDirection = attackDirection
         )
         return FootballFrameObservation(scan, phase, match)
     }
