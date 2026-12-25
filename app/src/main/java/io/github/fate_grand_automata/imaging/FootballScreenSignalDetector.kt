@@ -13,7 +13,6 @@ enum class FootballScreenSignalKind {
     PENALTY_OVERLAY,
     THROW_IN_OVERLAY,
     GOAL_KICK_OVERLAY,
-    AUTO_PLAY_INDICATOR,
     MATCH_CLOCK,
     SCOREBOARD,
     GAMEPLAY_HUD
@@ -51,7 +50,6 @@ class FootballScreenSignalDetector {
             penaltyOverlay = FootballScreenSignalKind.PENALTY_OVERLAY in detected,
             throwInOverlay = FootballScreenSignalKind.THROW_IN_OVERLAY in detected,
             goalKickOverlay = FootballScreenSignalKind.GOAL_KICK_OVERLAY in detected,
-            autoPlayIndicator = FootballScreenSignalKind.AUTO_PLAY_INDICATOR in detected,
             matchClock = FootballScreenSignalKind.MATCH_CLOCK in detected,
             scoreboard = FootballScreenSignalKind.SCOREBOARD in detected,
             gameplayHud = FootballScreenSignalKind.GAMEPLAY_HUD in detected
