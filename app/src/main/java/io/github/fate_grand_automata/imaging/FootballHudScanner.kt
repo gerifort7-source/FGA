@@ -2,7 +2,6 @@ package io.github.fate_grand_automata.imaging
 
 import io.github.fate_grand_automata.football.DetectedControl
 import io.github.fate_grand_automata.football.ScreenSignals
-import io.github.fate_grand_automata.football.VirtualJoystickMode
 import io.github.fate_grand_automata.football.VirtualJoystickProfile
 import io.github.fate_grand_automata.football.TrackedEntity
 import io.github.fate_grand_automata.football.TrackedEntityType
