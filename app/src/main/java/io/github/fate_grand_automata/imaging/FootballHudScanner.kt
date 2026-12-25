@@ -65,9 +65,10 @@ class FootballHudScanner(
             }
 
             val detectedControls = detector.detect(analysisFrame, templates)
-            val floatingJoystick = virtualJoystick
-                ?.takeIf { it.mode == VirtualJoystickMode.FLOATING }
-                ?.let {
+            // The profile explicitly supplies the left stick's touch anchor. This works
+            // both when the game exposes a fixed stick and when it creates a floating
+            // stick on first touch; neither requires a permanent joystick graphic.
+            val virtualStick = virtualJoystick?.let {
                     DetectedControl(
                         target = io.github.fate_grand_automata.football.ControlTarget.VIRTUAL_JOYSTICK,
                         centerX = it.anchorX,
@@ -76,7 +77,7 @@ class FootballHudScanner(
                         height = it.radiusY * 2.0
                     )
                 }
-            val controls = detectedControls + listOfNotNull(floatingJoystick)
+            val controls = detectedControls + listOfNotNull(virtualStick)
             val detectedSignals = signalDetector?.detect(analysisFrame, signalTemplates) ?: ScreenSignals()
             val activeControlCount = controls.count {
                 it.target in setOf(
