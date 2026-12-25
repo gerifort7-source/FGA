@@ -29,7 +29,8 @@ import javax.inject.Inject
 
 /**
  * Foreground runtime for FC Mobile. It waits for the game package to become foreground,
- * then runs the calibrated vision/decision/gesture loop. Leaving the game stops the loop.
+ * then runs the calibrated vision/decision/gesture loop. Leaving the game pauses input
+ * while keeping MediaProjection alive until the user explicitly stops the assistant.
  */
 @AndroidEntryPoint
 class FcMobileAutopilotService : Service() {
@@ -71,13 +72,13 @@ class FcMobileAutopilotService : Service() {
             check(capture.isReady) {
                 "Android could not create the screen-capture virtual display"
             }
+            check(TapperService.instance != null) {
+                "Enable the FC Mobile Assistant accessibility service in Android settings"
+            }
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putBoolean(KEY_CAPTURE_READY, true)
                 .apply()
             setStatus("Экран подключён. Следующий шаг — запустить FC Mobile.")
-            check(TapperService.instance != null) {
-                "Enable the FC Mobile Assistant accessibility service in Android settings"
-            }
 
             val selectedMode = intent?.getStringExtra(EXTRA_MODE)?.let { value ->
                 runCatching { enumValueOf<FootballMode>(value) }.getOrNull()
@@ -166,10 +167,6 @@ class FcMobileAutopilotService : Service() {
             pitch = loaded.pitch,
             attackDirection = loaded.attackDirection,
             isGameForeground = { TapperService.instance?.detectedFcMobile == true },
-            onGameExit = {
-                setStatus("FC Mobile закрыта. Автопилот и захват экрана остановлены.")
-                stopSelf()
-            },
             onDecision = { decision, submitted ->
                 val now = System.currentTimeMillis()
                 if (now - lastStatusUpdate >= STATUS_UPDATE_INTERVAL_MS) {
