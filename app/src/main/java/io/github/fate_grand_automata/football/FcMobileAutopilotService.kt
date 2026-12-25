@@ -15,6 +15,7 @@ import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.accessibility.TapperService
 import io.github.fate_grand_automata.imaging.FootballHudScanner
 import io.github.fate_grand_automata.imaging.RfDetrNanoLiteRt
+import io.github.fate_grand_automata.imaging.RfDetrNanoLiteRt
 import io.github.fate_grand_automata.imaging.FootballObjectTemplateDetector
 import io.github.fate_grand_automata.imaging.FootballScreenSignalDetector
 import io.github.fate_grand_automata.imaging.FootballTemplateDetector
