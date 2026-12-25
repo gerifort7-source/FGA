@@ -27,9 +27,11 @@ class TapperService : AccessibilityService() {
     override fun onServiceConnected() {
         Timber.i("Accessibility Service bound to system")
 
-        // Subscribe to the supported FGO packages and FC Mobile.
+        // Listen for window changes from every package so the FC Mobile foreground
+        // flag is cleared immediately when the user switches to the launcher or another app.
+        // The XML limits events to TYPE_WINDOW_STATE_CHANGED; no screen content is inspected here.
         serviceInfo = serviceInfo.apply {
-            packageNames = (GameServers.packageNames.keys + FC_MOBILE_PACKAGE).toTypedArray()
+            packageNames = null
         }
 
         instance = this
@@ -72,9 +74,9 @@ class TapperService : AccessibilityService() {
                     Timber.d("Detected FC Mobile foreground")
                     detectedFgoServer = null
                 } else {
-                    GameServers.fromPackageName(foregroundAppName)?.let { server ->
+                    detectedFgoServer = GameServers.fromPackageName(foregroundAppName)
+                    detectedFgoServer?.let { server ->
                         Timber.d("Detected FGO: $server")
-                        detectedFgoServer = server
                     }
                 }
             }
