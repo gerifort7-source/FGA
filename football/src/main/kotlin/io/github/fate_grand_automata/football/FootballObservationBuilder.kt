@@ -58,11 +58,10 @@ class FootballObservationBuilder(
         phase: MatchPhase,
         entities: List<TrackedEntity>,
         pitch: PitchBounds,
-        attackDirection: AttackDirection,
-        autoPlayEnabled: Boolean = false
+        attackDirection: AttackDirection
     ): MatchObservation {
         if (phase != MatchPhase.IN_PLAY) {
-            return MatchObservation(phase = phase, possession = Possession.UNKNOWN, autoPlayEnabled = autoPlayEnabled)
+            return MatchObservation(phase = phase, possession = Possession.UNKNOWN)
         }
 
         val reliable = entities.filter { it.confidence >= minimumEntityConfidence }
@@ -116,8 +115,7 @@ class FootballObservationBuilder(
             opponentThreat = opponentThreat,
             forwardLaneOpen = forwardLaneOpen,
             teammateAvailable = teammateAvailable,
-            nearOwnGoal = nearOwnGoal,
-            autoPlayEnabled = autoPlayEnabled
+            nearOwnGoal = nearOwnGoal
         )
     }
 
