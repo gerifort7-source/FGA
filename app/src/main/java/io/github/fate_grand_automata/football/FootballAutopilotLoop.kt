@@ -129,7 +129,12 @@ class FootballAutopilotLoop(
             decision.command.gesture.name,
             decision.command.direction?.name.orEmpty()
         ).joinToString(":")
-        return signature != lastActionSignature || nowMs - lastActionAtMs >= ACTION_REPEAT_COOLDOWN_MS
+        val cooldown = if (decision.command.gesture == GestureType.JOYSTICK_MOVE) {
+            JOYSTICK_REPEAT_COOLDOWN_MS
+        } else {
+            ACTION_REPEAT_COOLDOWN_MS
+        }
+        return signature != lastActionSignature || nowMs - lastActionAtMs >= cooldown
     }
 
     private fun markDispatched(decision: FootballDecisionFrame, nowMs: Long) {
@@ -156,5 +161,6 @@ class FootballAutopilotLoop(
         const val MIN_INTERVAL_MS = 100L
         const val MAX_INTERVAL_MS = 2_000L
         const val ACTION_REPEAT_COOLDOWN_MS = 1_100L
+        const val JOYSTICK_REPEAT_COOLDOWN_MS = 100L
     }
 }
