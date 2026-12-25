@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from football_training_validator import load_split
+from validate_coco_dataset import load_split
 
 
 class DatasetValidatorTests(unittest.TestCase):
