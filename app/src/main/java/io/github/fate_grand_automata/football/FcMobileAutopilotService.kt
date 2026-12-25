@@ -14,6 +14,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.fate_grand_automata.R
 import io.github.fate_grand_automata.accessibility.TapperService
 import io.github.fate_grand_automata.imaging.FootballHudScanner
+import io.github.fate_grand_automata.imaging.RfDetrNanoLiteRt
 import io.github.fate_grand_automata.imaging.FootballObjectTemplateDetector
 import io.github.fate_grand_automata.imaging.FootballScreenSignalDetector
 import io.github.fate_grand_automata.imaging.FootballTemplateDetector
@@ -37,6 +38,7 @@ class FcMobileAutopilotService : Service() {
     @Inject lateinit var colorManager: ColorManager
 
     private var profile: LoadedFootballProfile? = null
+    private var neuralVision: RfDetrNanoLiteRt? = null
     private var loop: FootballAutopilotLoop? = null
     private var lastStatusUpdate = 0L
 
@@ -72,6 +74,8 @@ class FcMobileAutopilotService : Service() {
                 colorManager,
                 modeOverride = selectedMode
             )
+            setStatus("Загрузка локальной нейросети RF-DETR Nano…")
+            neuralVision = RfDetrNanoLiteRt(this)
             startLoop(capture, profile!!)
             setStatus("Автопилот вооружён. Откройте FC Mobile — управление начнётся только в игре.")
         } catch (error: Throwable) {
@@ -98,7 +102,8 @@ class FcMobileAutopilotService : Service() {
             objectTemplates = loaded.objects,
             signalDetector = FootballScreenSignalDetector(),
             signalTemplates = loaded.signals,
-            virtualJoystick = loaded.virtualJoystick
+            virtualJoystick = loaded.virtualJoystick,
+            neuralDetector = requireNotNull(neuralVision)
         )
         val observer = FootballMatchObserver(
             scanner = scanner,
@@ -141,11 +146,15 @@ class FcMobileAutopilotService : Service() {
                         "TEAM=${counts["TEAMMATE"] ?: 0}",
                         "OPP=${counts["OPPONENT"] ?: 0}"
                     ).joinToString(" ")
+                    val neuralSummary = "RF-DETR=${scan.neuralBackend} " +
+                        "PERSON=${scan.neuralPersonCount} BALL=${scan.neuralBallCount} " +
+                        "TILES=${scan.neuralTileCount} TIME=${scan.neuralInferenceMs}ms" +
+                        (scan.neuralError?.let { " ERROR=$it" } ?: "")
                     val command = decision.command
                     val direction = command.direction?.name ?: "-"
                     val diagnostic = "FCM ${scan.frameWidth}x${scan.frameHeight} | " +
                         "phase=$phase | possession=$possession | " +
-                        "controls=[$controlNames] | $objectSummary | " +
+                        "controls=[$controlNames] | $objectSummary | $neuralSummary | " +
                         "intent=${decision.intent.action} | " +
                         "command=${command.target}/${command.gesture}/$direction | " +
                         "confidence=${"%.2f".format(java.util.Locale.US, command.confidence)} | " +
@@ -245,6 +254,8 @@ class FcMobileAutopilotService : Service() {
         loop = null
         profile?.close()
         profile = null
+        neuralVision?.close()
+        neuralVision = null
         screenshotServiceHolder.close()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
