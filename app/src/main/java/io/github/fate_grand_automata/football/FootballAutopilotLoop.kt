@@ -29,6 +29,7 @@ class FootballAutopilotLoop(
 ) : Closeable {
     private val running = AtomicBoolean(false)
     private val hasEnteredForeground = AtomicBoolean(false)
+    private val phaseStabilityGate = MatchPhaseStabilityGate(requiredConsecutiveFrames = 2)
     private var lastActionSignature: String? = null
     private var lastActionAtMs = 0L
     private var cornerAlreadySelected = false
@@ -79,6 +80,7 @@ class FootballAutopilotLoop(
                 // Starting from the companion app is allowed: wait until the game opens.
                 // Once the game has been seen, leaving it stops automation permanently.
                 if (hasEnteredForeground.get()) {
+                    phaseStabilityGate.reset()
                     stop()
                     onGameExit()
                 }
@@ -90,7 +92,8 @@ class FootballAutopilotLoop(
 
             // A corner receiver is selected once per corner phase. In normal play,
             // throttle repeated identical gestures so a stale frame cannot spam a button.
-            val canDispatch = canDispatch(decision, System.currentTimeMillis())
+            val phaseStable = phaseStabilityGate.confirm(decision.frame.phase)
+            val canDispatch = phaseStable && canDispatch(decision, System.currentTimeMillis())
             // Re-check immediately before dispatch; foreground can change during CV analysis.
             val submitted = if (canDispatch && running.get() && isGameForeground()) {
                 controller.dispatch(decision, executor)
