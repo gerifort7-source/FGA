@@ -76,6 +76,7 @@ data class ScreenSignals(
     val penaltyOverlay: Boolean = false,
     val throwInOverlay: Boolean = false,
     val goalKickOverlay: Boolean = false,
+    val autoPlayIndicator: Boolean = false,
     val matchClock: Boolean = false,
     val scoreboard: Boolean = false,
     val gameplayHud: Boolean = false
