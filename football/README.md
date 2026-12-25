@@ -8,7 +8,7 @@ This branch adds a standalone Android application variant and the first end-to-e
 - An Android foreground service captures the game screen and runs the FC Mobile loop only while FC Mobile is the foreground app.
 - FC Mobile capture uses the full landscape frame without FGO-specific image scaling. Compatible frames are normalized to the profile's 2048×916 reference size; incompatible aspect ratios fail closed.
 - ZIP profile import validates paths, file count, expanded size, template image references, normalized pitch/set-piece bounds and virtual-stick parameters.
-- OpenCV template detection for action buttons, directional arrows, ball, selected player, teammates, opponents and optional match-state markers.
+- OpenCV template detection for action buttons, directional arrows, selected player/team labels and optional match-state markers. A free RF-DETR Nano LiteRT model runs locally on the Android GPU (CPU fallback) to detect COCO person/sports-ball classes and fuse ball/player boxes into each frame.
 - A first-pass observation builder estimates possession, attack progress, pressure, teammate availability and danger near own goal.
 - A deterministic tactical policy maps observations to action intents and then to detected controls.
 - Manual player movement uses the LEFT virtual joystick. The supplied profile uses Floating Virtual Stick mode: the runtime starts a touch in the lower-left control zone and keeps the finger down while dragging in the chosen direction. This is a sustained touch-drag, not Auto Play and not a Sprint-button substitute.
@@ -37,7 +37,8 @@ The supplied H2H screenshot shows the `ВЫБИТЬ` (CLEAR) button, not a dedic
 
 ## Known limitations — not a finished autonomous player yet
 
-- Object recognition remains template matching, not a trained temporal detector. Animation, occlusion, kit variation, zoom or camera movement can cause missed detections and false matches.
+- RF-DETR Nano is pretrained on COCO real-world images, not FC Mobile game renders. It may fail to recognize stylized player sprites or the small game ball. The model currently supplies generic person/ball detections; team identity, selected-player identity and temporal tracking still depend on calibrated game-specific templates. Fine-tuning on FC Mobile screenshots is a separate required step for dependable play.
+- Object recognition has no temporal tracker yet. Animation, occlusion, kit variation, zoom or camera movement can cause missed detections and false matches.
 - The floating-stick anchor/radius is provisional. The first device test must confirm that the touch creates the joystick at the expected point and that the player's movement follows all eight directions.
 - The current movement policy uses forward direction while carrying and the observed ball vector while chasing/pressing. It is an initial policy, not a complete football strategy.
 - Defensive player switching still needs a calibrated SWITCH control or a validated auto-switch configuration; that is separate from Auto Play.
