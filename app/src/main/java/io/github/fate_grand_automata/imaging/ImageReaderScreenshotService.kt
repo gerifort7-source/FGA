@@ -73,7 +73,7 @@ class ImageReaderScreenshotService(private val colorManager: ColorManager, priva
     /**
      * Whether [mirror] is rendering into [imageReader]. False means no frame will ever arrive.
      */
-    val isMirroring = mirror.start(imageReader.surface) { close() }
+    override val isReady = mirror.start(imageReader.surface) { close() }
 
     override fun takeScreenshot(): Pattern = synchronized(lock) {
         /*
@@ -138,7 +138,7 @@ class ImageReaderScreenshotService(private val colorManager: ColorManager, priva
             return null
         }
 
-        if (!isMirroring) {
+        if (!isReady) {
             throw KnownException(KnownException.Reason.NoVirtualDisplay)
         }
 
