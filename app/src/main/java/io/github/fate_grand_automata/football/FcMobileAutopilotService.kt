@@ -64,7 +64,14 @@ class FcMobileAutopilotService : Service() {
                 "Enable the FC Mobile Assistant accessibility service in Android settings"
             }
 
-            profile = FootballAutopilotProfileRepository.load(this, colorManager)
+            val selectedMode = intent?.getStringExtra(EXTRA_MODE)?.let { value ->
+                runCatching { enumValueOf<FootballMode>(value) }.getOrNull()
+            }?.takeIf { it == FootballMode.HEAD_TO_HEAD || it == FootballMode.VS_ATTACK }
+            profile = FootballAutopilotProfileRepository.load(
+                this,
+                colorManager,
+                modeOverride = selectedMode
+            )
             startLoop(capture, profile!!)
             setStatus("Автопилот вооружён. Откройте FC Mobile — управление начнётся только в игре.")
         } catch (error: Throwable) {
@@ -227,16 +234,25 @@ class FcMobileAutopilotService : Service() {
         const val ACTION_START = "io.github.fate_grand_automata.fc_mobile.START"
         const val ACTION_STOP = "io.github.fate_grand_automata.fc_mobile.STOP"
         const val EXTRA_PROJECTION_DATA = "projection_data"
+        const val EXTRA_MODE = "football_mode"
         const val CHANNEL_ID = "fc_mobile_autopilot"
         const val NOTIFICATION_ID = 7732
         const val PREFERENCES = "fc_mobile_autopilot"
         const val KEY_STATUS = "status"
         const val STATUS_UPDATE_INTERVAL_MS = 1_500L
 
-        fun start(context: android.content.Context, projectionData: Intent) {
+        fun start(
+            context: android.content.Context,
+            projectionData: Intent,
+            mode: FootballMode = FootballMode.HEAD_TO_HEAD
+        ) {
+            require(mode == FootballMode.HEAD_TO_HEAD || mode == FootballMode.VS_ATTACK) {
+                "Manual joystick autopilot supports Head to Head and VS Attack"
+            }
             val serviceIntent = Intent(context, FcMobileAutopilotService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_PROJECTION_DATA, projectionData)
+                .putExtra(EXTRA_MODE, mode.name)
             androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
         }
 
