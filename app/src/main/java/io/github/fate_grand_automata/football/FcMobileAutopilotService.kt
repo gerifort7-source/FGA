@@ -119,12 +119,7 @@ class FcMobileAutopilotService : Service() {
                     lastStatusUpdate = now
                     val phase = decision.frame.phase.name
                     val action = decision.intent.action.name
-                    val autoPlay = if (decision.frame.match.autoPlayEnabled) {
-                        "Auto Play: ON"
-                    } else {
-                        "Auto Play: не обнаружен"
-                    }
-                    setStatus("FC Mobile: $phase · $action · $autoPlay" +
+                    setStatus("FC Mobile: $phase · $action" +
                         if (submitted) " · действие отправлено" else " · ожидание")
                 }
             },
