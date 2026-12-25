@@ -37,10 +37,12 @@ data class FootballScreenSignalTemplate(
  */
 class FootballScreenSignalDetector {
     fun detect(frame: Pattern, templates: List<FootballScreenSignalTemplate>): ScreenSignals {
-        val detected = templates.mapNotNull { template ->
-            frame.findBestMatch(template.pattern, template.minimumSimilarity)
-                ?.let { template.kind }
-        }.toSet()
+        val detected = templates
+            .filterNot { it.kind == FootballScreenSignalKind.AUTO_PLAY_INDICATOR }
+            .mapNotNull { template ->
+                frame.findBestMatch(template.pattern, template.minimumSimilarity)
+                    ?.let { template.kind }
+            }.toSet()
 
         return ScreenSignals(
             resultPanel = FootballScreenSignalKind.RESULT_PANEL in detected,
