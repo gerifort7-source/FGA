@@ -20,18 +20,18 @@ class FootballActionMapperTest {
     }
 
     @Test
-    fun finesseShotMapsToDownwardSwipeOnContextualButton() {
+    fun finesseShotRequiresDedicatedShootButton() {
         val command = mapper.map(
             intent = ActionIntent(GameAction.FINESSE_SHOT, 0.9, "Curled shot selected"),
             detectedControls = listOf(
                 DetectedControl(
-                    ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1,
+                    ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1,
                     directionalHints = mapOf(SwipeDirection.DOWN to 0.94)
                 )
             )
         )
 
-        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
         assertEquals(GestureType.SWIPE, command.gesture)
         assertEquals(SwipeDirection.DOWN, command.direction)
     }
@@ -53,32 +53,32 @@ class FootballActionMapperTest {
     }
 
     @Test
-    fun missingButtonDoesNotGuessCoordinates() {
+    fun missingShootButtonDoesNotReuseClearControl() {
         val command = mapper.map(
             intent = ActionIntent(GameAction.SHOOT, 0.9, "Shot available"),
             detectedControls = emptyList()
         )
 
         assertEquals(GestureType.NO_OP, command.gesture)
-        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
     }
 
     @Test
-    fun standardShotUsesContextualButtonTap() {
+    fun standardShotRequiresDedicatedShootButton() {
         val command = mapper.map(
             ActionIntent(GameAction.SHOOT, 0.9, "Standard shot"),
-            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+            listOf(DetectedControl(ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1))
         )
 
-        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
         assertEquals(GestureType.TAP, command.gesture)
     }
 
     @Test
-    fun chipShotUsesUpwardSwipeOnContextualButton() {
+    fun chipShotUsesUpwardSwipeOnDedicatedShootButton() {
         val command = mapper.map(
             ActionIntent(GameAction.CHIP_SHOT, 0.9, "Chip shot"),
-            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+            listOf(DetectedControl(ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1))
         )
 
         assertEquals(GestureType.SWIPE, command.gesture)
@@ -86,13 +86,13 @@ class FootballActionMapperTest {
     }
 
     @Test
-    fun powerShotUsesRightwardSwipeOnContextualButton() {
+    fun powerShotUsesRightwardSwipeOnDedicatedShootButton() {
         val command = mapper.map(
             ActionIntent(GameAction.POWER_SHOT, 0.9, "Power shot"),
-            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+            listOf(DetectedControl(ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1))
         )
 
-        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
         assertEquals(GestureType.SWIPE, command.gesture)
         assertEquals(SwipeDirection.RIGHT, command.direction)
     }
@@ -101,7 +101,7 @@ class FootballActionMapperTest {
     fun fakeShotRemainsSeparateFeintAction() {
         val command = mapper.map(
             ActionIntent(GameAction.FAKE_SHOT, 0.9, "Fake shot feint"),
-            listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
+            listOf(DetectedControl(ControlTarget.SHOOT_BUTTON, 0.85, 0.8, 0.1, 0.1))
         )
 
         assertEquals(GestureType.SWIPE, command.gesture)
@@ -115,7 +115,7 @@ class FootballActionMapperTest {
             listOf(DetectedControl(ControlTarget.CLEAR_BALL_BUTTON, 0.85, 0.8, 0.1, 0.1))
         )
 
-        assertEquals(ControlTarget.CLEAR_BALL_BUTTON, command.target)
+        assertEquals(ControlTarget.SHOOT_BUTTON, command.target)
         assertEquals(GestureType.TAP, command.gesture)
     }
 
