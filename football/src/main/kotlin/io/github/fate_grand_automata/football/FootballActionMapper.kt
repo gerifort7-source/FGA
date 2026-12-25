@@ -15,8 +15,7 @@ class FootballActionMapper(
     fun map(
         intent: ActionIntent,
         detectedControls: List<DetectedControl>,
-        joystickDirection: SwipeDirection? = null,
-        autoPlayEnabled: Boolean = false
+        joystickDirection: SwipeDirection? = null
     ): TouchCommand {
         if (intent.action == GameAction.WAIT || intent.confidence < minimumActionConfidence) {
             return noOp(ControlTarget.UNKNOWN, "Action is WAIT or below the dispatch confidence threshold")
@@ -62,12 +61,7 @@ class FootballActionMapper(
             target == ControlTarget.VIRTUAL_JOYSTICK &&
             intent.action in setOf(GameAction.CARRY_BALL, GameAction.CHASE_BALL)
         ) {
-            val reason = if (autoPlayEnabled) {
-                "FC Mobile Auto Play is active; let the game AI move the active player"
-            } else {
-                "No joystick was detected; enable FC Mobile Auto Play or calibrate the joystick"
-            }
-            return noOp(target, reason)
+            return noOp(target, "Virtual joystick is not calibrated; movement is blocked")
         }
 
         control ?: return noOp(target, "Required on-screen control was not detected")
