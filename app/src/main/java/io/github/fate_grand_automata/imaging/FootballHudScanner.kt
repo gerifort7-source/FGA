@@ -2,6 +2,8 @@ package io.github.fate_grand_automata.imaging
 
 import io.github.fate_grand_automata.football.DetectedControl
 import io.github.fate_grand_automata.football.ScreenSignals
+import io.github.fate_grand_automata.football.VirtualJoystickMode
+import io.github.fate_grand_automata.football.VirtualJoystickProfile
 import io.github.fate_grand_automata.football.TrackedEntity
 import io.github.fate_grand_automata.football.TrackedEntityType
 import io.github.lib_automata.ScreenshotService
@@ -27,7 +29,8 @@ class FootballHudScanner(
     private val objectDetector: FootballObjectTemplateDetector? = null,
     private val objectTemplates: List<FootballObjectTemplate> = emptyList(),
     private val signalDetector: FootballScreenSignalDetector? = null,
-    private val signalTemplates: List<FootballScreenSignalTemplate> = emptyList()
+    private val signalTemplates: List<FootballScreenSignalTemplate> = emptyList(),
+    private val virtualJoystick: VirtualJoystickProfile? = null
 ) {
     fun scan(): FootballHudScan {
         val capturedFrame = screenshots.takeScreenshot()
@@ -61,7 +64,19 @@ class FootballHudScanner(
                 ).also { normalizedFrame = it }
             }
 
-            val controls = detector.detect(analysisFrame, templates)
+            val detectedControls = detector.detect(analysisFrame, templates)
+            val floatingJoystick = virtualJoystick
+                ?.takeIf { it.mode == VirtualJoystickMode.FLOATING }
+                ?.let {
+                    DetectedControl(
+                        target = io.github.fate_grand_automata.football.ControlTarget.VIRTUAL_JOYSTICK,
+                        centerX = it.anchorX,
+                        centerY = it.anchorY,
+                        width = it.radiusX * 2.0,
+                        height = it.radiusY * 2.0
+                    )
+                }
+            val controls = detectedControls + listOfNotNull(floatingJoystick)
             val detectedSignals = signalDetector?.detect(analysisFrame, signalTemplates) ?: ScreenSignals()
             val activeControlCount = controls.count {
                 it.target in setOf(
