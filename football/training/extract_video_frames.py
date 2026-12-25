@@ -87,7 +87,7 @@ def extract(video: Path, source_url: str, output: Path, interval: float) -> list
                 "timestamp_seconds": round(timestamp, 3), "fps": round(fps, 4),
                 "duration_seconds": round(duration, 3),
                 "width": int(frame.shape[1]), "height": int(frame.shape[0]),
-                "image": str(destination.relative_to(output)).replace("\\\\", "/"),
+                "image": destination.relative_to(output).as_posix(),
                 "annotation_status": "unlabelled",
             })
         frame_index += 1
