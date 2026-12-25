@@ -1,0 +1,33 @@
+name: FC Mobile Training Data
+
+on:
+  pull_request:
+    paths:
+      - "football/training/**"
+      - ".github/workflows/fc-mobile-training-data.yml"
+  push:
+    branches:
+      - fc-mobile-video-training-pipeline
+    paths:
+      - "football/training/**"
+      - ".github/workflows/fc-mobile-training-data.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile Python pipeline
+        run: python -m py_compile football/training/extract_video_frames.py football/training/train_rfdetr.py football/training/validate_coco_dataset.py
+      - name: Validate action label schema JSON
+        run: python -m json.tool football/training/action-label.schema.json > /dev/null
+      - name: Run dataset validator tests
+        run: |
+          cd football/training/tests
+          PYTHONPATH=.. python -m unittest -v
