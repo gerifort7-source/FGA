@@ -76,7 +76,6 @@ data class ScreenSignals(
     val penaltyOverlay: Boolean = false,
     val throwInOverlay: Boolean = false,
     val goalKickOverlay: Boolean = false,
-    val autoPlayIndicator: Boolean = false,
     val matchClock: Boolean = false,
     val scoreboard: Boolean = false,
     val gameplayHud: Boolean = false
@@ -111,8 +110,7 @@ data class MatchObservation(
     val forwardLaneOpen: Boolean = false,
     val teammateAvailable: Boolean = false,
     val playerStamina: Double = 1.0,
-    val nearOwnGoal: Boolean = false,
-    val autoPlayEnabled: Boolean = false
+    val nearOwnGoal: Boolean = false
 ) {
     init {
         require(attackProgress in 0.0..1.0) { "attackProgress must be in [0, 1]" }
