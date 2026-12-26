@@ -83,7 +83,7 @@ class FcMobileActivity : ComponentActivity() {
                 statusMessage = serviceStatus
                 return
             }
-            if (System.currentTimeMillis() - captureWaitStartedAt >= CAPTURE_WAIT_TIMEOUT_MS) {
+            if (System.currentTimeMillis() - captureWaitStartedAt >= RUNTIME_READY_TIMEOUT_MS) {
                 captureReady = false
                 runtimeReady = false
                 statusMessage = "Не удалось подтвердить подключение экрана. Нажмите «Обновить статус»."
@@ -102,16 +102,19 @@ class FcMobileActivity : ComponentActivity() {
             try {
                 captureStatusHandler.removeCallbacks(captureStatusPoll)
                 captureReady = false
+                runtimeReady = false
                 captureWaitStartedAt = System.currentTimeMillis()
                 statusMessage = "Подключаем захват экрана Android…"
                 FcMobileAutopilotService.start(this, data, selectedMode)
                 captureStatusHandler.post(captureStatusPoll)
             } catch (error: RuntimeException) {
                 captureReady = false
+                runtimeReady = false
                 statusMessage = "Не удалось запустить службу: ${error.message}"
             }
         } else {
             captureReady = false
+            runtimeReady = false
             statusMessage = "Разрешение на захват экрана не предоставлено."
         }
     }
@@ -241,6 +244,7 @@ class FcMobileActivity : ComponentActivity() {
 
     private fun requestScreenCapture() {
         captureStatusHandler.removeCallbacks(captureStatusPoll)
+        runtimeReady = false
         val manager = getSystemService(MediaProjectionManager::class.java)
         projectionConsent.launch(manager.createScreenCaptureIntent())
     }
