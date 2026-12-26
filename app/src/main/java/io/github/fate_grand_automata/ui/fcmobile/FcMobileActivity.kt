@@ -77,7 +77,8 @@ class FcMobileActivity : ComponentActivity() {
                 captureStatusHandler.postDelayed(this, CAPTURE_STATUS_POLL_MS)
                 return
             }
-            if (!serviceStatus.isNullOrBlank() && serviceStatus.startsWith("Не удалось")) {
+            if (!serviceStatus.isNullOrBlank() &&
+                (serviceStatus.startsWith("Не удалось") || serviceStatus.startsWith("Ошибка"))) {
                 captureReady = false
                 runtimeReady = false
                 statusMessage = serviceStatus
@@ -233,6 +234,7 @@ class FcMobileActivity : ComponentActivity() {
         if (!serviceStatus.isNullOrBlank()) {
             statusMessage = serviceStatus
             if (serviceStatus.startsWith("Не удалось") ||
+                serviceStatus.startsWith("Ошибка") ||
                 serviceStatus.startsWith("Автопилот остановлен") ||
                 serviceStatus.startsWith("FC Mobile закрыта")
             ) {
