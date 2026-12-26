@@ -40,6 +40,7 @@ import java.io.IOException
 /** Standalone FC Mobile setup, profile import and autopilot controls. */
 class FcMobileActivity : ComponentActivity() {
     private var captureReady by mutableStateOf(false)
+    private var runtimeReady by mutableStateOf(false)
     private var accessibilityReady by mutableStateOf(false)
     private var gameInstalled by mutableStateOf(false)
     private var profileReady by mutableStateOf(false)
@@ -56,19 +57,35 @@ class FcMobileActivity : ComponentActivity() {
         override fun run() {
             val prefs = getSharedPreferences(FcMobileAutopilotService.PREFERENCES, MODE_PRIVATE)
             val ready = prefs.getBoolean(FcMobileAutopilotService.KEY_CAPTURE_READY, false)
+            val autopilotReady = prefs.getBoolean(FcMobileAutopilotService.KEY_RUNTIME_READY, false)
             val serviceStatus = prefs.getString(FcMobileAutopilotService.KEY_STATUS, null)
+            if (ready && autopilotReady) {
+                captureReady = true
+                runtimeReady = true
+                statusMessage = "Захват и автопилот готовы. Теперь запустите FC Mobile."
+                return
+            }
             if (ready) {
                 captureReady = true
-                statusMessage = "Экран подключён. Теперь запустите FC Mobile следующим шагом."
+                runtimeReady = false
+                statusMessage = serviceStatus ?: "Захват работает. Загружается модель и управление…"
+                if (System.currentTimeMillis() - captureWaitStartedAt >= RUNTIME_READY_TIMEOUT_MS) {
+                    statusMessage = "Автопилот не завершил подготовку. Проверьте ошибку в статусе службы."
+                    captureStatusHandler.removeCallbacks(this)
+                    return
+                }
+                captureStatusHandler.postDelayed(this, CAPTURE_STATUS_POLL_MS)
                 return
             }
             if (!serviceStatus.isNullOrBlank() && serviceStatus.startsWith("Не удалось")) {
                 captureReady = false
+                runtimeReady = false
                 statusMessage = serviceStatus
                 return
             }
             if (System.currentTimeMillis() - captureWaitStartedAt >= CAPTURE_WAIT_TIMEOUT_MS) {
                 captureReady = false
+                runtimeReady = false
                 statusMessage = "Не удалось подтвердить подключение экрана. Нажмите «Обновить статус»."
                 return
             }
@@ -152,6 +169,7 @@ class FcMobileActivity : ComponentActivity() {
                             FcMobileAutopilotService.stop(this)
                             captureStatusHandler.removeCallbacks(captureStatusPoll)
                             captureReady = false
+                            runtimeReady = false
                             statusMessage = "Автопилот остановлен."
                         },
                         onRefresh = ::refreshStatus
@@ -194,6 +212,7 @@ class FcMobileActivity : ComponentActivity() {
             MODE_PRIVATE
         )
         captureReady = servicePrefs.getBoolean(FcMobileAutopilotService.KEY_CAPTURE_READY, false)
+        runtimeReady = servicePrefs.getBoolean(FcMobileAutopilotService.KEY_RUNTIME_READY, false)
         val serviceStatus = servicePrefs.getString(FcMobileAutopilotService.KEY_STATUS, null)
         val lastGameForegroundAt = servicePrefs.getLong(
             TapperService.KEY_LAST_GAME_FOREGROUND_AT,
@@ -215,6 +234,7 @@ class FcMobileActivity : ComponentActivity() {
                 serviceStatus.startsWith("FC Mobile закрыта")
             ) {
                 captureReady = false
+                runtimeReady = false
             }
         }
     }
@@ -246,7 +266,7 @@ class FcMobileActivity : ComponentActivity() {
         private const val MODE_PREFERENCES = "fc_mobile_setup"
         private const val KEY_SELECTED_MODE = "selected_mode"
         private const val CAPTURE_STATUS_POLL_MS = 400L
-        private const val CAPTURE_WAIT_TIMEOUT_MS = 30_000L
+        private const val RUNTIME_READY_TIMEOUT_MS = 120_000L
 
         private fun isAccessibilityServiceEnabled(context: Context, service: Class<*>): Boolean {
             val expected = ComponentName(context, service).flattenToString()
@@ -313,7 +333,15 @@ private fun FcMobileHome(
             }
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(if (captureReady) "✓ Экран подключён и захват подтверждён" else "○ Захват экрана не подключён")
+        Text(if (captureReady) "✓ Захват экрана подтверждён" else "○ Захват экрана не подключён")
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            if (runtimeReady) {
+                "✓ Автопилот, нейросеть и управление готовы"
+            } else {
+                "○ Ожидается полная готовность автопилота"
+            }
+        )
         Spacer(modifier = Modifier.height(16.dp))
         Text("Режим ручного управления", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(6.dp))
@@ -351,7 +379,7 @@ private fun FcMobileHome(
         Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = onLaunchGame,
-            enabled = gameInstalled && captureReady,
+            enabled = gameInstalled && captureReady && runtimeReady,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Шаг 2. Запустить FC Mobile")
