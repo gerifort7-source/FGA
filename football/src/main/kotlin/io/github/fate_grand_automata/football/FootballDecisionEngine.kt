@@ -167,7 +167,18 @@ class FootballDecisionEngine(
             Possession.PLAYER -> attack(mode, observation)
 
             Possession.UNKNOWN ->
-                ActionIntent(GameAction.WAIT, 0.35, "Possession is not clear")
+                if (mode == FootballMode.HEAD_TO_HEAD) {
+                    // In H2H the selected player is still controllable through the left stick
+                    // even when sprite/ball recognition fails. Do not deadlock the whole
+                    // autopilot on UNKNOWN: send a conservative forward movement command.
+                    ActionIntent(
+                        GameAction.CARRY_BALL,
+                        UNKNOWN_POSSESSION_MOVEMENT_CONFIDENCE,
+                        "Perception fallback: move the selected player toward the calibrated attack direction"
+                    )
+                } else {
+                    ActionIntent(GameAction.WAIT, 0.35, "Possession is not clear in VS Attack")
+                }
         }.let { intent ->
             if (intent.confidence < minimumConfidence) {
                 ActionIntent(GameAction.WAIT, intent.confidence, "Below confidence threshold: ${intent.reason}")
@@ -185,7 +196,13 @@ class FootballDecisionEngine(
             ActionIntent(GameAction.PRESS, 0.7, "Opponent is building a dangerous attack")
 
         else ->
-            ActionIntent(GameAction.SWITCH_PLAYER, 0.62, "Reposition the controlled defender")
+            // SWITCH_PLAYER_BUTTON is not part of the required profile. Keep the
+            // controlled defender moving toward the detected ball using the joystick.
+            ActionIntent(GameAction.PRESS, 0.62, "Close down the ball carrier with the joystick")
+    }
+
+    companion object {
+        const val UNKNOWN_POSSESSION_MOVEMENT_CONFIDENCE = 0.62
     }
 
     private fun attack(mode: FootballMode, observation: MatchObservation): ActionIntent {
