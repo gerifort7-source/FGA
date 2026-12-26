@@ -6,6 +6,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Runs the FC Mobile perception -> decision -> gesture pipeline while FC Mobile is foreground.
@@ -28,6 +29,7 @@ class FootballAutopilotLoop(
 ) : Closeable {
     private val running = AtomicBoolean(false)
     private val analysisLock = Any()
+    private val runGeneration = AtomicLong(0L)
     private val hasEnteredForeground = AtomicBoolean(false)
     private val phaseStabilityGate = MatchPhaseStabilityGate(requiredConsecutiveFrames = 2)
     private var lastActionSignature: String? = null
@@ -52,8 +54,9 @@ class FootballAutopilotLoop(
     fun start(): Boolean {
         if (!running.compareAndSet(false, true)) return false
 
+        val generation = runGeneration.incrementAndGet()
         scheduledTask = scheduler.scheduleWithFixedDelay(
-            { analyzeAndDispatch() },
+            { analyzeAndDispatch(generation) },
             0L,
             intervalMs,
             TimeUnit.MILLISECONDS
@@ -65,6 +68,7 @@ class FootballAutopilotLoop(
     @Synchronized
     fun stop() {
         running.set(false)
+        runGeneration.incrementAndGet()
         scheduledTask?.cancel(false)
         scheduledTask = null
     }
@@ -87,39 +91,44 @@ class FootballAutopilotLoop(
         }
     }
 
-    private fun analyzeAndDispatch() {
+    private fun analyzeAndDispatch(expectedGeneration: Long) {
         synchronized(analysisLock) {
-            if (!running.get()) return
+            if (!running.get() || runGeneration.get() != expectedGeneration) return
 
             try {
-            // Never send input to another app if the foreground changed between frames.
-            if (!isGameForeground()) {
-                // The user may return to Assistant or Android may briefly show a system
-                // window. Pause input, reset phase confidence, but keep MediaProjection alive.
-                if (hasEnteredForeground.get()) phaseStabilityGate.reset()
-                return
-            }
-            hasEnteredForeground.set(true)
+                // Never send input to another app if the foreground changed between frames.
+                if (!isGameForeground()) {
+                    // The user may return to Assistant or Android may briefly show a system
+                    // window. Pause input, reset phase confidence, but keep MediaProjection alive.
+                    if (hasEnteredForeground.get()) phaseStabilityGate.reset()
+                    return
+                }
+                hasEnteredForeground.set(true)
 
-            val decision = controller.analyzeFrame(mode, pitch, attackDirection)
+                val decision = controller.analyzeFrame(mode, pitch, attackDirection)
 
-            // A corner receiver is selected once per corner phase. In normal play,
-            // throttle repeated identical gestures so a stale frame cannot spam a button.
-            val phaseStable = phaseStabilityGate.confirm(decision.frame.phase)
-            val canDispatch = phaseStable && canDispatch(decision, System.currentTimeMillis())
-            // Re-check immediately before dispatch; foreground can change during CV analysis.
-            val submitted = if (canDispatch && running.get() && isGameForeground()) {
-                controller.dispatch(decision, executor)
-            } else if (running.get() && !isGameForeground()) {
-                phaseStabilityGate.reset()
-                false
-            } else {
-                false
-            }
+                // A corner receiver is selected once per corner phase. In normal play,
+                // throttle repeated identical gestures so a stale frame cannot spam a button.
+                val phaseStable = phaseStabilityGate.confirm(decision.frame.phase)
+                val canDispatch = phaseStable && canDispatch(decision, System.currentTimeMillis())
+                // Re-check immediately before dispatch; foreground can change during CV analysis.
+                val submitted = if (
+                    canDispatch &&
+                    running.get() &&
+                    runGeneration.get() == expectedGeneration &&
+                    isGameForeground()
+                ) {
+                    controller.dispatch(decision, executor)
+                } else if (running.get() && !isGameForeground()) {
+                    phaseStabilityGate.reset()
+                    false
+                } else {
+                    false
+                }
 
-            if (submitted) markDispatched(decision, System.currentTimeMillis())
-            if (decision.frame.phase != MatchPhase.CORNER_KICK) cornerAlreadySelected = false
-            onDecision(decision, submitted)
+                if (submitted) markDispatched(decision, System.currentTimeMillis())
+                if (decision.frame.phase != MatchPhase.CORNER_KICK) cornerAlreadySelected = false
+                onDecision(decision, submitted)
             } catch (error: Throwable) {
                 onError(error)
                 // A capture/detector failure must not terminate the scheduler or reuse stale input.
