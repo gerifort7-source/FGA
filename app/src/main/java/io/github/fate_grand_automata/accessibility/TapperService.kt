@@ -34,7 +34,7 @@ class TapperService : AccessibilityService() {
 
         // Listen for window changes from every package so the FC Mobile foreground
         // flag is cleared immediately when the user switches to the launcher or another app.
-        // The XML limits events to TYPE_WINDOW_STATE_CHANGED; no screen content is inspected here.
+        // The XML subscribes to window-state and window-change events; no screen content is inspected here.
         serviceInfo = serviceInfo.apply {
             packageNames = null
             eventTypes = eventTypes or AccessibilityEvent.TYPE_WINDOWS_CHANGED
