@@ -393,6 +393,7 @@ class FcMobileAutopilotService : Service() {
             .setContentText(message.take(NOTIFICATION_TEXT_MAX_CHARS))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(android.R.drawable.ic_media_play, "Тест стика", joystickTestPendingIntent())
             .addAction(R.drawable.ic_close, "Остановить", stopPendingIntent)
             .build()
         manager.notify(NOTIFICATION_ID, notification)
