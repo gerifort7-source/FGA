@@ -122,7 +122,10 @@ class FootballHudScanner(
                 controls = controls,
                 objects = fuseObjects(templateObjects, neuralDetections),
                 screenSignals = detectedSignals.copy(
-                    gameplayHud = detectedSignals.gameplayHud || activeControlCount >= 3
+                    // A single high-similarity gameplay control is enough to recognize the live HUD.
+                    // Requiring three buttons made the entire decision loop stay in UNKNOWN
+                    // whenever even one or two controls were occluded or animated.
+                    gameplayHud = detectedSignals.gameplayHud || activeControlCount >= 1
                 ),
                 neuralDetections = neuralDetections,
                 neuralInferenceMs = neuralInferenceMs,
