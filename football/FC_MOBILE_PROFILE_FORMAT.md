@@ -4,16 +4,13 @@ The FC Mobile runtime requires an imported profile. HUD locations, player kits, 
 
 Import a ZIP from the FC Mobile Assistant home screen. The ZIP must contain `profile.json` at its root and PNG templates for each referenced image. The installer rejects path traversal, more than 100 files, or more than 60 MiB of expanded data.
 
-## OnePlus Nord 4 settings
+## Stick calibration — do not rely on a missing game setting
 
-Set FC Mobile → Settings → Gameplay as follows:
+The assistant does **not** require a menu switch named “Floating Virtual Stick”. FC Mobile versions and control layouts can differ, so do not search for or enable a setting that is not present in your game.
 
-- Floating Virtual Stick: ON.
-- Game Controls: OFF (virtual joystick remains on the LEFT).
-- Auto Play: OFF.
-- Auto-Pass and Shoot: OFF.
+The profile's `anchorX` and `anchorY` must match the actual left-stick touch point in a live match screenshot on the target phone. The assistant places one touch at that anchor, drags the same finger in the requested direction, and holds it for `moveDurationMs`. `radiusX` and `radiusY` define the drag travel range. Incorrect anchor or radius values will result in accepted Android gestures that do not move a player.
 
-The floating virtual stick appears at the first touch point in the left movement zone. The assistant begins a touch at the profile anchor, moves the same finger toward the direction selected by its decision engine, and keeps the touch down for the configured duration.
+Do not use the example coordinates as a verified OnePlus Nord 4 calibration. They are illustrative defaults and must be measured from the user's actual game HUD.
 
 ## Required captures
 
@@ -115,7 +112,7 @@ Capture from the actual game on the target phone, in landscape, using the same b
 
 All paths are relative to the ZIP root. Enums are case-sensitive. `mode` is one of `HEAD_TO_HEAD`, `VS_ATTACK`, `MANAGER`; `attackDirection` is one of `LEFT_TO_RIGHT`, `RIGHT_TO_LEFT`, `TOP_TO_BOTTOM`, `BOTTOM_TO_TOP`. All bounds must be normalized and have left < right, top < bottom. The penaltyArea is required for automatic corner-target selection; preferredGoalZone is optional.
 
-`virtualJoystick.mode` is currently `FLOATING` for the supplied profile. `anchorX` and `anchorY` define where the first touch is created. `radiusX` and `radiusY` define the directional drag range. `moveDurationMs` controls how long the finger remains down while moving. For `FIXED` mode, a separate `VIRTUAL_JOYSTICK` image template must be included in `controls`; fixed-stick calibration is not supplied for this device yet.
+`virtualJoystick.mode` describes the profile's calibration mode; it is not a request to enable a named setting inside FC Mobile. `anchorX` and `anchorY` define where the first touch is created. `radiusX` and `radiusY` define the directional drag range. `moveDurationMs` controls how long the finger remains down while moving. For `FIXED` mode, a separate `VIRTUAL_JOYSTICK` image template must be included in `controls`. Neither mode is calibrated for a real device until its touch point and travel range have been checked in-game.
 
 The `CLEAR_BALL_BUTTON` entry represents only the visible clearance control. A separate `SHOOT_BUTTON` entry may be added when a screenshot captures that control; it is optional during profile import, but shooting decisions safely become NO_OP until the template is present.
 
@@ -123,6 +120,6 @@ The `CLEAR_BALL_BUTTON` entry represents only the visible clearance control. A s
 
 This profile format is a calibration interface, not a pre-trained model. Template matching can fail when sprites animate, overlap, rotate or change scale. The generic COCO detector can also miss FC Mobile's stylized graphics. Do not lower confidence thresholds just to force actions; fine-tune a detector on actual game frames before relying on fully autonomous play.
 
-The current runtime drives the left virtual joystick itself. While carrying the ball, it initially steers toward the calibrated attack direction; while chasing or pressing, it steers toward the observed ball position. This is a first-pass movement policy, not a complete football strategy. The floating-stick anchor/radius must be verified on the OnePlus Nord 4 before unattended matches.
+The current runtime drives the left virtual joystick itself. While carrying the ball, it initially steers toward the calibrated attack direction; while chasing or pressing, it steers toward the observed ball position. This is a first-pass movement policy, not a complete football strategy. The joystick anchor/radius must be verified on the actual OnePlus Nord 4 game screen before unattended matches.
 
 Manager Mode intentionally emits no individual-player controls because that mode has no manual player joystick; it requires tactical decisions rather than movement gestures. The visible CLEAR button is used only for defensive clearance. Shooting, free kicks, penalties, throw-ins and goal kicks are not automated by the supplied profile. Corner receiver selection is a first-pass estimate and must be validated during a live corner.
