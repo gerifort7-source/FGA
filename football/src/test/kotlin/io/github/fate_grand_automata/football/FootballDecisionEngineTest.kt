@@ -76,11 +76,48 @@ class FootballDecisionEngineTest {
     }
 
     @Test
-    fun ambiguousPossessionFailsSafe() {
+    fun unknownH2hPossessionStillCommandsForwardMovement() {
+        val result = engine.decide(
+            FootballMode.HEAD_TO_HEAD,
+            MatchObservation(MatchPhase.IN_PLAY, Possession.UNKNOWN)
+        )
+
+        assertEquals(GameAction.CARRY_BALL, result.action)
+        assertEquals(FootballDecisionEngine.UNKNOWN_POSSESSION_MOVEMENT_CONFIDENCE, result.confidence)
+    }
+
+    @Test
+    fun unknownVsAttackPossessionWaitsForTheAttackingTurnToBeIdentified() {
+        val result = engine.decide(
+            FootballMode.VS_ATTACK,
+            MatchObservation(MatchPhase.IN_PLAY, Possession.UNKNOWN)
+        )
+
+        assertEquals(GameAction.WAIT, result.action)
+    }
+
+    @Test
+    fun defenderPressesWithJoystickWhenNoEmergencyClearanceIsNeeded() {
+        val result = engine.decide(
+            FootballMode.HEAD_TO_HEAD,
+            MatchObservation(
+                phase = MatchPhase.IN_PLAY,
+                possession = Possession.OPPONENT,
+                opponentThreat = 0.4,
+                nearOwnGoal = false
+            )
+        )
+
+        assertEquals(GameAction.PRESS, result.action)
+    }
+
+    @Test
+    fun managerModeNeverIssuesMovementWhenPossessionIsUnknown() {
         val result = engine.decide(
             FootballMode.MANAGER,
             MatchObservation(MatchPhase.IN_PLAY, Possession.UNKNOWN)
         )
+
         assertEquals(GameAction.WAIT, result.action)
     }
 }
