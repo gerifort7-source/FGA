@@ -76,11 +76,6 @@ class FcMobileAutopilotService : Service() {
             check(TapperService.instance != null) {
                 "Enable the FC Mobile Assistant accessibility service in Android settings"
             }
-            getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
-                .putBoolean(KEY_CAPTURE_READY, true)
-                .apply()
-            setStatus("Экран подключён. Следующий шаг — запустить FC Mobile.")
-
             val selectedMode = intent?.getStringExtra(EXTRA_MODE)?.let { value ->
                 runCatching { enumValueOf<FootballMode>(value) }.getOrNull()
             }?.takeIf { it == FootballMode.HEAD_TO_HEAD || it == FootballMode.VS_ATTACK }
@@ -89,11 +84,26 @@ class FcMobileAutopilotService : Service() {
                 colorManager,
                 modeOverride = selectedMode
             )
-            setStatus("Загрузка локальной нейросети RF-DETR Nano…")
+            setStatus("Проверка первого видеокадра и загрузка локальной нейросети…")
             val loadedProfile = requireNotNull(profile)
             modelLoadingThread = Thread({
                 var createdModel: RfDetrNanoLiteRt? = null
                 try {
+                    // A created VirtualDisplay is not proof that frames are arriving.
+                    // Confirm one real frame before advertising capture readiness.
+                    val firstFrame = capture.takeScreenshot()
+                    try {
+                        check(firstFrame.width > 0 && firstFrame.height > 0) {
+                            "MediaProjection returned an empty first frame"
+                        }
+                    } finally {
+                        firstFrame.close()
+                    }
+                    getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                        .putBoolean(KEY_CAPTURE_READY, true)
+                        .apply()
+                    setStatus("Первый кадр экрана получен. Загружается локальная нейросеть…")
+
                     // GPU graph compilation can take several seconds; never block Android's main thread.
                     val loadedModel = RfDetrNanoLiteRt(this)
                     createdModel = loadedModel
@@ -118,7 +128,7 @@ class FcMobileAutopilotService : Service() {
                     createdModel?.close()
                     Timber.e(error, "RF-DETR LiteRT model initialization failed")
                     if (!stopping) {
-                        setStatus("Не удалось загрузить локальную нейросеть: ${error.message}")
+                        setStatus("Ошибка подготовки автопилота: ${error.message}")
                         stopSelf()
                     }
                 }
