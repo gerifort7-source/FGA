@@ -198,7 +198,7 @@ class FcMobileAutopilotService : Service() {
                         "intent=${decision.intent.action} | " +
                         "command=${command.target}/${command.gesture}/$direction | " +
                         "confidence=${"%.2f".format(java.util.Locale.US, command.confidence)} | " +
-                        "sent=$submitted | reason=${command.reason}"
+                        "androidGestureCompleted=$submitted | reason=${command.reason}"
                     getSharedPreferences(PREFERENCES, MODE_PRIVATE)
                         .edit()
                         .putString(KEY_DIAGNOSTICS, diagnostic)
@@ -281,7 +281,7 @@ class FcMobileAutopilotService : Service() {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.notification_icon)
             .setContentTitle("FC Mobile Assistant")
-            .setContentText(message)
+            .setContentText(message.take(NOTIFICATION_TEXT_MAX_CHARS))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .addAction(R.drawable.ic_close, "Остановить", stopPendingIntent)
@@ -336,6 +336,7 @@ class FcMobileAutopilotService : Service() {
         const val KEY_CAPTURE_READY = "capture_ready"
         const val KEY_DIAGNOSTICS = "diagnostics"
         const val STATUS_UPDATE_INTERVAL_MS = 1_500L
+        private const val NOTIFICATION_TEXT_MAX_CHARS = 180
 
         fun start(
             context: android.content.Context,
