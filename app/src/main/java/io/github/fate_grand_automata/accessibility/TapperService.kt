@@ -26,6 +26,7 @@ class TapperService : AccessibilityService() {
         const val FC_MOBILE_PREFERENCES = "fc_mobile_autopilot"
         const val KEY_LAST_FOREGROUND_PACKAGE = "last_foreground_package"
         const val KEY_GAME_FOREGROUND = "game_foreground"
+        const val KEY_LAST_GAME_FOREGROUND_AT = "last_game_foreground_at"
     }
 
     override fun onServiceConnected() {
@@ -88,10 +89,13 @@ class TapperService : AccessibilityService() {
                 // Persist the package transition so the Assistant can explain why input
                 // is paused instead of leaving a stale “AI ready” status on screen.
                 if (previousPackage != foregroundAppName || wasGameForeground != detectedFcMobile) {
-                    getSharedPreferences(FC_MOBILE_PREFERENCES, MODE_PRIVATE).edit()
+                    val preferences = getSharedPreferences(FC_MOBILE_PREFERENCES, MODE_PRIVATE).edit()
                         .putString(KEY_LAST_FOREGROUND_PACKAGE, foregroundAppName)
                         .putBoolean(KEY_GAME_FOREGROUND, detectedFcMobile)
-                        .apply()
+                    if (detectedFcMobile) {
+                        preferences.putLong(KEY_LAST_GAME_FOREGROUND_AT, System.currentTimeMillis())
+                    }
+                    preferences.apply()
                     Timber.i(
                         "Foreground package changed: $foregroundAppName; FC Mobile foreground=$detectedFcMobile"
                     )
