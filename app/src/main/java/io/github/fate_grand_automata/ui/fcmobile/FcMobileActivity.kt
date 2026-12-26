@@ -47,6 +47,9 @@ class FcMobileActivity : ComponentActivity() {
     private var statusMessage by mutableStateOf(
         "Сначала подготовьте управление и профиль калибровки."
     )
+    private var foregroundDiagnostic by mutableStateOf(
+        "Ожидается подтверждение, что FC Mobile вышла на передний план."
+    )
     private val captureStatusHandler = Handler(Looper.getMainLooper())
     private var captureWaitStartedAt = 0L
     private val captureStatusPoll = object : Runnable {
@@ -133,6 +136,7 @@ class FcMobileActivity : ComponentActivity() {
                         profileReady = profileReady,
                         selectedMode = selectedMode,
                         statusMessage = statusMessage,
+                        foregroundDiagnostic = foregroundDiagnostic,
                         onSelectMode = ::selectMode,
                         onOpenAccessibilitySettings = {
                             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -191,6 +195,19 @@ class FcMobileActivity : ComponentActivity() {
         )
         captureReady = servicePrefs.getBoolean(FcMobileAutopilotService.KEY_CAPTURE_READY, false)
         val serviceStatus = servicePrefs.getString(FcMobileAutopilotService.KEY_STATUS, null)
+        val lastGameForegroundAt = servicePrefs.getLong(
+            TapperService.KEY_LAST_GAME_FOREGROUND_AT,
+            0L
+        )
+        foregroundDiagnostic = if (lastGameForegroundAt > 0L) {
+            val lastSeen = java.text.DateFormat.getDateTimeInstance(
+                java.text.DateFormat.SHORT,
+                java.text.DateFormat.MEDIUM
+            ).format(java.util.Date(lastGameForegroundAt))
+            "FC Mobile подтверждена Accessibility-службой: $lastSeen"
+        } else {
+            "Accessibility-служба ещё не зафиксировала FC Mobile на переднем плане."
+        }
         if (!serviceStatus.isNullOrBlank()) {
             statusMessage = serviceStatus
             if (serviceStatus.startsWith("Не удалось") ||
@@ -252,6 +269,7 @@ private fun FcMobileHome(
     profileReady: Boolean,
     selectedMode: FootballMode,
     statusMessage: String,
+    foregroundDiagnostic: String,
     onSelectMode: (FootballMode) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onImportProfile: () -> Unit,
@@ -352,6 +370,8 @@ private fun FcMobileHome(
         }
         Spacer(modifier = Modifier.height(18.dp))
         Text(statusMessage, style = MaterialTheme.typography.bodyMedium)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(foregroundDiagnostic, style = MaterialTheme.typography.bodySmall)
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             "Автопилот работает только при открытой FC Mobile. " +
