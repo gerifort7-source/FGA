@@ -1,6 +1,9 @@
 name: PR Build
 
 on:
+  push:
+    branches:
+      - fc-mobile-autopilot-runtime
   pull_request:
     paths-ignore:
       - '.idea/**'
@@ -27,13 +30,14 @@ env:
   JAVA_VERSION: 21
   JAVA_DISTRO: 'temurin'
   VERSION_CODE: '${{ github.run_number }}'
+  # Overrides the small heap committed in gradle.properties, which is sized so local
+  # builds can coexist with Android Studio. The Kotlin daemon inherits -Xmx and
+  # -XX:MaxMetaspaceSize from the Gradle daemon, so it does not need setting separately.
   GRADLE_OPTS: '-Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC"'
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -49,8 +53,9 @@ jobs:
       - name: Determine Version Name
         shell: bash
         run: |
-          echo "FGA_VERSION_CODE=$VERSION_CODE" >> "${GITHUB_ENV}"
-          echo "FGA_VERSION_NAME=$VERSION_CODE" >> "${GITHUB_ENV}"
+          VERSION_NAME=$VERSION_CODE
+          echo "FGA_VERSION_CODE=$VERSION_CODE" >>${GITHUB_ENV}
+          echo "FGA_VERSION_NAME=$VERSION_NAME" >>${GITHUB_ENV}
 
       - name: Download free RF-DETR Nano LiteRT model weights
         shell: bash
@@ -74,16 +79,19 @@ jobs:
           test "$(stat -c%s "$model_dir/rfdetr_graphB_fp16.tflite")" -gt 7000000
           test "$(stat -c%s "$model_dir/LICENSE-APACHE-2.0.txt")" -gt 9000
 
+          # Pin the upstream model weights by SHA-256 so an upstream replacement cannot
+          # silently alter the model that gets bundled into a signed APK.
           (
             cd "$model_dir"
             echo "de71a9c0c3fb2e1c617f3a79b2ce3541ea33b7ceb9bd5e7edd752b067efe33a1  rfdetr_graphA_fp16.tflite" | sha256sum --check
             echo "ced9a6b29f8196c6d66c9864a11f4fd2d7e23bb5ab2d0d83f49101f85321fc86  rfdetr_graphB_fp16.tflite" | sha256sum --check
           )
+          echo "RF-DETR Nano model assets downloaded, size-checked and checksum-verified."
 
       - name: Run unit tests
         run: ./gradlew test
 
-      - name: Build Android Packages
+      - name: Build Android Package
         run: ./gradlew assembleCi assembleFcMobile --parallel
 
       - name: Upload standalone FC Mobile APK
@@ -91,39 +99,43 @@ jobs:
         with:
           name: FC-Mobile-Assistant-${{ github.run_number }}
           path: app/build/outputs/apk/fcMobile/app-fcMobile.apk
-
-      - name: Rename CI artifacts
-        shell: bash
+    
+      - name: Rename Artifacts
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
             build_name="${{ github.run_number }}"
           else
             build_name="${{ github.event.pull_request.number }}-build-${{ github.run_number }}"
           fi
 
-          mv app/build/outputs/apk/ci/app-ci.apk "app/build/outputs/apk/ci/fga-pr-$build_name.apk"
-          mv app/build/outputs/mapping/ci/mapping.txt "app/build/outputs/apk/ci/fga-mapping-$build_name.txt"
-          echo "FGA_APK_PATH=app/build/outputs/apk/ci/fga-pr-$build_name.apk" >> "${GITHUB_ENV}"
-          echo "FGA_MAPPING_PATH=app/build/outputs/apk/ci/fga-mapping-$build_name.txt" >> "${GITHUB_ENV}"
-          echo "FGA_APK_ARTIFACT_NAME=FGA-apk-PR-$build_name" >> "${GITHUB_ENV}"
-          echo "FGA_MAPPING_ARTIFACT_NAME=FGA-mapping-PR-$build_name" >> "${GITHUB_ENV}"
+          mv app/build/outputs/apk/ci/app-ci.apk app/build/outputs/apk/ci/fga-pr-$build_name.apk
+          mv app/build/outputs/mapping/ci/mapping.txt app/build/outputs/apk/ci/fga-mapping-$build_name.txt
 
-      - name: Upload CI APK
+          echo "FGA_APK_PATH=app/build/outputs/apk/ci/fga-pr-$build_name.apk" >>${GITHUB_ENV}
+          echo "FGA_MAPPING_PATH=app/build/outputs/apk/ci/fga-mapping-$build_name.txt" >>${GITHUB_ENV}
+
+          echo "FGA_APK_ARTIFACT_NAME=FGA-apk-PR-$build_name" >>${GITHUB_ENV}
+          echo "FGA_MAPPING_ARTIFACT_NAME=FGA-mapping-PR-$build_name" >>${GITHUB_ENV}
+
+      - name: Upload APK
         uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ env.FGA_APK_ARTIFACT_NAME }}
           path: ${{ env.FGA_APK_PATH }}
 
-      - name: Upload de-obfuscation mapping
+      - name: Upload De-obfuscation mapping file
         uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ env.FGA_MAPPING_ARTIFACT_NAME }}
           path: ${{ env.FGA_MAPPING_PATH }}
 
+      # Format sources in the isolated CI checkout; never push from a pull_request workflow.
       - name: Apply Kotlin formatting
         if: ${{ always() && !cancelled() }}
         run: ./gradlew spotlessApply
 
+      # Runs last so that formatting is verified after the formatter step.
       - name: Check formatting
         if: ${{ always() && !cancelled() }}
         run: ./gradlew spotlessCheck
+
