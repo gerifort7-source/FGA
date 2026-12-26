@@ -58,6 +58,7 @@ class FcMobileAutopilotService : Service() {
         try {
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putBoolean(KEY_CAPTURE_READY, false)
+                .putBoolean(KEY_RUNTIME_READY, false)
                 .apply()
             startForegroundNotification()
             val projectionData = intent?.projectionData()
@@ -105,9 +106,12 @@ class FcMobileAutopilotService : Service() {
                         startLoop(capture, loadedProfile)
                     }
                     if (!stopping) {
+                        getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                            .putBoolean(KEY_RUNTIME_READY, true)
+                            .apply()
                         setStatus(
-                            "Локальная нейросеть готова: ${loadedModel.activeAccelerator}. " +
-                                "Откройте FC Mobile — управление начнётся только в матче."
+                            "Автопилот готов: RF-DETR ${loadedModel.activeAccelerator}. " +
+                                "Теперь запустите FC Mobile."
                         )
                     }
                 } catch (error: Throwable) {
@@ -303,6 +307,7 @@ class FcMobileAutopilotService : Service() {
             screenshotServiceHolder.close()
             getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
                 .putBoolean(KEY_CAPTURE_READY, false)
+                .putBoolean(KEY_RUNTIME_READY, false)
                 .apply()
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -334,6 +339,7 @@ class FcMobileAutopilotService : Service() {
         const val PREFERENCES = "fc_mobile_autopilot"
         const val KEY_STATUS = "status"
         const val KEY_CAPTURE_READY = "capture_ready"
+        const val KEY_RUNTIME_READY = "runtime_ready"
         const val KEY_DIAGNOSTICS = "diagnostics"
         const val STATUS_UPDATE_INTERVAL_MS = 1_500L
         private const val NOTIFICATION_TEXT_MAX_CHARS = 180
