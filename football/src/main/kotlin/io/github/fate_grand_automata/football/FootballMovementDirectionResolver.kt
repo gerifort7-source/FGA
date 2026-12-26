@@ -15,7 +15,7 @@ class FootballMovementDirectionResolver(
         attackDirection: AttackDirection
     ): SwipeDirection? = when (action) {
         GameAction.CARRY_BALL -> attackDirection.toSwipeDirection()
-        GameAction.CHASE_BALL -> directionToBall(entities)
+        GameAction.CHASE_BALL, GameAction.PRESS, GameAction.CONTAIN -> directionToBall(entities)
         else -> null
     }
 
@@ -23,8 +23,14 @@ class FootballMovementDirectionResolver(
         val reliable = entities.filter { it.confidence >= minimumEntityConfidence }
         val ball = reliable.filter { it.type == TrackedEntityType.BALL }
             .maxByOrNull { it.confidence } ?: return null
+        // Prefer the actual selected player. If its marker is temporarily occluded,
+        // use the nearest detected teammate only as a directional proxy; never relabel it
+        // as the controlled player. This keeps defensive chase/press commands actionable.
         val player = reliable.filter { it.type == TrackedEntityType.CONTROLLED_PLAYER }
-            .maxByOrNull { it.confidence } ?: return null
+            .maxByOrNull { it.confidence }
+            ?: reliable.filter { it.type == TrackedEntityType.TEAMMATE }
+                .minByOrNull { distance(it, ball) }
+            ?: return null
 
         val dx = ball.x - player.x
         val dy = ball.y - player.y
@@ -42,6 +48,12 @@ class FootballMovementDirectionResolver(
             6 -> SwipeDirection.UP
             else -> SwipeDirection.UP_RIGHT
         }
+    }
+
+    private fun distance(a: TrackedEntity, b: TrackedEntity): Double {
+        val dx = a.x - b.x
+        val dy = a.y - b.y
+        return kotlin.math.sqrt(dx * dx + dy * dy)
     }
 
     private fun AttackDirection.toSwipeDirection() = when (this) {

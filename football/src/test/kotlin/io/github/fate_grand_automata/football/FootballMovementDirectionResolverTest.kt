@@ -34,6 +34,49 @@ class FootballMovementDirectionResolverTest {
     }
 
     @Test
+    fun defensivePressUsesTheBallVectorForJoystickMovement() {
+        val direction = resolver.resolve(
+            action = GameAction.PRESS,
+            entities = listOf(
+                TrackedEntity(TrackedEntityType.CONTROLLED_PLAYER, 0.6, 0.6, 0.95),
+                TrackedEntity(TrackedEntityType.BALL, 0.4, 0.5, 0.98)
+            ),
+            attackDirection = AttackDirection.LEFT_TO_RIGHT
+        )
+
+        assertEquals(SwipeDirection.UP_LEFT, direction)
+    }
+
+    @Test
+    fun containAlsoMovesTowardTheBall() {
+        val direction = resolver.resolve(
+            action = GameAction.CONTAIN,
+            entities = listOf(
+                TrackedEntity(TrackedEntityType.CONTROLLED_PLAYER, 0.6, 0.4, 0.95),
+                TrackedEntity(TrackedEntityType.BALL, 0.5, 0.5, 0.98)
+            ),
+            attackDirection = AttackDirection.LEFT_TO_RIGHT
+        )
+
+        assertEquals(SwipeDirection.DOWN_LEFT, direction)
+    }
+
+    @Test
+    fun defensivePressUsesNearestTeammateAsDirectionProxyWhenSelectedPlayerIsOccluded() {
+        val direction = resolver.resolve(
+            action = GameAction.PRESS,
+            entities = listOf(
+                TrackedEntity(TrackedEntityType.TEAMMATE, 0.6, 0.6, 0.9),
+                TrackedEntity(TrackedEntityType.TEAMMATE, 0.8, 0.8, 0.8),
+                TrackedEntity(TrackedEntityType.BALL, 0.4, 0.4, 0.98)
+            ),
+            attackDirection = AttackDirection.LEFT_TO_RIGHT
+        )
+
+        assertEquals(SwipeDirection.UP_LEFT, direction)
+    }
+
+    @Test
     fun chaseBallWithoutPlayerOrBallDoesNotGuessDirection() {
         assertNull(
             resolver.resolve(

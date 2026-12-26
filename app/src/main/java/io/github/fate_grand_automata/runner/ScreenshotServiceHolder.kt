@@ -46,15 +46,19 @@ class ScreenshotServiceHolder @Inject constructor(
     var screenshotService: ScreenshotService? = null
         private set
 
-    fun prepareScreenshotService() {
+    fun prepareScreenshotService(useFgoScale: Boolean = true) {
         val landscapeMetrics = display.metrics.makeLandscape()
         val size = Size(landscapeMetrics.widthPixels, landscapeMetrics.heightPixels)
-        val scale = RealScale(
-            gameAreaManager = FgoGameAreaManager(
-                size,
-                offset = { Location() },
-            ),
-        ).screenToImage
+        val scale = if (useFgoScale) {
+            RealScale(
+                gameAreaManager = FgoGameAreaManager(
+                    size,
+                    offset = { Location() },
+                ),
+            ).screenToImage
+        } else {
+            null
+        }
 
         // Mirrored displays render straight at this size, screencap gets resized to it
         val scaledSize = size * (scale ?: 1.0)

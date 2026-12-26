@@ -7,7 +7,8 @@ enum class FootballObjectKind {
     CONTROLLED_PLAYER,
     TEAMMATE,
     OPPONENT,
-    PLAYER_INDICATOR
+    PLAYER_INDICATOR,
+    NEURAL_PLAYER
 }
 
 data class FootballObjectTemplate(

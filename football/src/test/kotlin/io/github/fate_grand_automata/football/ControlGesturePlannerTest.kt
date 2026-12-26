@@ -28,13 +28,47 @@ class ControlGesturePlannerTest {
             centerY = 0.8,
             width = 0.1,
             height = 0.1,
-            directionalHint = DirectionalHint(SwipeDirection.LEFT, 0.4)
+            directionalHint = DirectionalHint(SwipeDirection.LEFT, 0.4),
+            directionalHints = mapOf(SwipeDirection.UP to 0.92)
         )
 
         val command = planner.plan(control, requestedDirection = SwipeDirection.UP)
         assertEquals(GestureType.SWIPE, command.gesture)
         assertEquals(SwipeDirection.UP, command.direction)
     }
+    @Test
+    fun explicitDirectionWorksOnShootControlWithoutArrowTemplates() {
+        val control = DetectedControl(
+            target = ControlTarget.CLEAR_BALL_BUTTON,
+            centerX = 0.88,
+            centerY = 0.6,
+            width = 0.08,
+            height = 0.16
+        )
+
+        val command = planner.plan(control, requestedDirection = SwipeDirection.RIGHT)
+
+        assertEquals(GestureType.SWIPE, command.gesture)
+        assertEquals(SwipeDirection.RIGHT, command.direction)
+    }
+
+    @Test
+    fun requestedDirectionWithoutMatchingArrowFailsSafe() {
+        val control = DetectedControl(
+            target = ControlTarget.PASS_BUTTON,
+            centerX = 0.7,
+            centerY = 0.8,
+            width = 0.1,
+            height = 0.1,
+            directionalHints = mapOf(SwipeDirection.LEFT to 0.92)
+        )
+
+        assertEquals(
+            GestureType.NO_OP,
+            planner.plan(control, requestedDirection = SwipeDirection.UP).gesture
+        )
+    }
+
     @Test
     fun weakArrowHintFallsBackToTap() {
         val control = DetectedControl(

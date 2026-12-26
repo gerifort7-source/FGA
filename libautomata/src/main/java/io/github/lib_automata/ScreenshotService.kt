@@ -4,6 +4,9 @@ package io.github.lib_automata
  * Interface for classes which can take screenshots.
  */
 interface ScreenshotService : AutoCloseable {
+    /** True when the underlying capture surface has been created successfully. */
+    val isReady: Boolean get() = true
+
     /**
      * Takes a screenshot.
      *

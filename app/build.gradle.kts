@@ -28,6 +28,8 @@ android {
 
     androidResources {
         generateLocaleConfig = true
+        // Keep LiteRT model files mmappable from APK assets.
+        noCompress += "tflite"
     }
 
     defaultConfig {
@@ -128,6 +130,10 @@ dependencies {
 
     implementation(libs.opencv)
     implementation(libs.tesseract4android)
+
+    // Free, fully on-device RF-DETR Nano inference with LiteRT GPU.
+    implementation("com.google.ai.edge.litert:litert:2.5.0")
+    implementation("com.google.ai.edge.litert:litert-gpu:2.5.0")
 
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.lifecycle.viewmodel.savedstate)
