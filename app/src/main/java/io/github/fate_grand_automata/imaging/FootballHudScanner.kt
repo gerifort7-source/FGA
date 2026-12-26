@@ -116,18 +116,19 @@ class FootballHudScanner(
                 }
             }
 
+            val fusedObjects = fuseObjects(templateObjects, neuralDetections)
             return FootballHudScan(
                 frameWidth = capturedFrame.width,
                 frameHeight = capturedFrame.height,
                 controls = controls,
-                objects = fuseObjects(templateObjects, neuralDetections),
+                objects = fusedObjects,
                 screenSignals = detectedSignals.copy(
-                    // A single gameplay control, calibrated pitch object, or paired clock/scoreboard
-                    // is sufficient evidence of a live match. A match must not be classified UNKNOWN
-                    // merely because buttons are occluded while players and the ball are visible.
+                    // A single gameplay control, calibrated pitch object, neural ball, or paired
+                    // clock/scoreboard is sufficient evidence of a live match. Do not stay UNKNOWN
+                    // simply because buttons are occluded while the pitch is still visible.
                     gameplayHud = detectedSignals.gameplayHud ||
                         activeControlCount >= 1 ||
-                        hasGameplayObjectEvidence(templateObjects) ||
+                        hasGameplayObjectEvidence(fusedObjects) ||
                         (detectedSignals.matchClock && detectedSignals.scoreboard)
                 ),
                 neuralDetections = neuralDetections,
