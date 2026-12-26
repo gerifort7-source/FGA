@@ -181,7 +181,7 @@ class FootballHudScanner(
                 )
             }
         }
-        return result
+        return SelectedPlayerAssociator.associate(result)
     }
 
     private fun RfDetrNanoLiteRt.Detection.toObjectDetection(
