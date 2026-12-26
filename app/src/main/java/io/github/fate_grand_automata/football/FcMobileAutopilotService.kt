@@ -25,6 +25,7 @@ import io.github.fate_grand_automata.util.makeLandscape
 import io.github.lib_automata.ColorManager
 import io.github.lib_automata.ScreenshotService
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 /**
@@ -45,12 +46,17 @@ class FcMobileAutopilotService : Service() {
     private var neuralVision: RfDetrNanoLiteRt? = null
     private var loop: FootballAutopilotLoop? = null
     private var lastStatusUpdate = 0L
+    private val joystickTestRunning = AtomicBoolean(false)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_TEST_JOYSTICK) {
+            requestJoystickTest()
             return START_NOT_STICKY
         }
         if (loop != null || modelLoadingThread?.isAlive == true) return START_NOT_STICKY
@@ -236,6 +242,94 @@ class FcMobileAutopilotService : Service() {
         ).also { check(it.start()) { "Autopilot loop is already running" } }
     }
 
+    /**
+     * Sends one short joystick drag through the same Accessibility path used by the
+     * autopilot. The analysis loop is paused exclusively so the test cannot be cancelled
+     * by a simultaneous gameplay gesture.
+     */
+    private fun requestJoystickTest() {
+        val activeProfile = profile
+        val activeLoop = loop
+        val runtimeReady = getSharedPreferences(PREFERENCES, MODE_PRIVATE)
+            .getBoolean(KEY_RUNTIME_READY, false)
+
+        if (!runtimeReady || activeProfile == null || activeLoop == null || !activeLoop.isRunning()) {
+            setStatus("Тест стика недоступен: дождитесь полной готовности автопилота.")
+            return
+        }
+        if (TapperService.instance?.detectedFcMobile != true) {
+            setStatus("Тест стика не выполнен: сначала откройте FC Mobile.")
+            return
+        }
+        if (!joystickTestRunning.compareAndSet(false, true)) {
+            setStatus("Тест стика уже выполняется.")
+            return
+        }
+
+        Thread({
+            try {
+                val screen = displayHelper.metrics.makeLandscape()
+                val executor = FootballGestureExecutor(
+                    gestures = FcMobileAccessibilityGestures(),
+                    screenWidth = screen.widthPixels,
+                    screenHeight = screen.heightPixels,
+                    joystickMoveDurationMs = activeProfile.virtualJoystick.moveDurationMs
+                )
+                val joystick = activeProfile.virtualJoystick
+                val control = DetectedControl(
+                    target = ControlTarget.VIRTUAL_JOYSTICK,
+                    centerX = joystick.anchorX,
+                    centerY = joystick.anchorY,
+                    width = joystick.radiusX * 2.0,
+                    height = joystick.radiusY * 2.0
+                )
+                val command = TouchCommand(
+                    target = ControlTarget.VIRTUAL_JOYSTICK,
+                    gesture = GestureType.JOYSTICK_MOVE,
+                    direction = SwipeDirection.RIGHT,
+                    confidence = 0.9,
+                    reason = "Manual joystick diagnostic"
+                )
+                val executed = activeLoop.runExclusiveInput {
+                    check(TapperService.instance?.detectedFcMobile == true) {
+                        "FC Mobile left the foreground before the joystick test"
+                    }
+                    executor.execute(command, control)
+                }
+                check(executed) { "Autopilot loop stopped before the joystick test" }
+
+                val message = "Тест стика: Android завершил жест вправо. " +
+                    "Это подтверждает доставку Accessibility-жеста, но не движение игрока. " +
+                    "Если игрок не сдвинулся, проверьте точку и радиус стика в профиле."
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putString(KEY_DIAGNOSTICS, message)
+                    .apply()
+                setStatus(message)
+            } catch (error: Throwable) {
+                val message = "Тест стика не выполнен: ${error.message ?: error.javaClass.simpleName}"
+                getSharedPreferences(PREFERENCES, MODE_PRIVATE).edit()
+                    .putString(KEY_DIAGNOSTICS, message)
+                    .apply()
+                setStatus(message)
+            } finally {
+                joystickTestRunning.set(false)
+            }
+        }, "fc-mobile-joystick-test").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun joystickTestPendingIntent(): PendingIntent {
+        val intent = Intent(this, FcMobileAutopilotService::class.java).setAction(ACTION_TEST_JOYSTICK)
+        return PendingIntent.getService(
+            this,
+            2,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     private fun startForegroundNotification() {
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -264,6 +358,7 @@ class FcMobileAutopilotService : Service() {
             .setContentText("Подготовка автопилота")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(android.R.drawable.ic_media_play, "Тест стика", joystickTestPendingIntent())
             .addAction(R.drawable.ic_close, "Остановить", stopPendingIntent)
             .build()
 
@@ -342,6 +437,7 @@ class FcMobileAutopilotService : Service() {
     companion object {
         const val ACTION_START = "io.github.fate_grand_automata.fc_mobile.START"
         const val ACTION_STOP = "io.github.fate_grand_automata.fc_mobile.STOP"
+        const val ACTION_TEST_JOYSTICK = "io.github.fate_grand_automata.fc_mobile.TEST_JOYSTICK"
         const val EXTRA_PROJECTION_DATA = "projection_data"
         const val EXTRA_MODE = "football_mode"
         const val CHANNEL_ID = "fc_mobile_autopilot"
