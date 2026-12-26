@@ -122,10 +122,13 @@ class FootballHudScanner(
                 controls = controls,
                 objects = fuseObjects(templateObjects, neuralDetections),
                 screenSignals = detectedSignals.copy(
-                    // A single high-similarity gameplay control is enough to recognize the live HUD.
-                    // Requiring three buttons made the entire decision loop stay in UNKNOWN
-                    // whenever even one or two controls were occluded or animated.
-                    gameplayHud = detectedSignals.gameplayHud || activeControlCount >= 1
+                    // A single gameplay control, calibrated pitch object, or paired clock/scoreboard
+                    // is sufficient evidence of a live match. A match must not be classified UNKNOWN
+                    // merely because buttons are occluded while players and the ball are visible.
+                    gameplayHud = detectedSignals.gameplayHud ||
+                        activeControlCount >= 1 ||
+                        hasGameplayObjectEvidence(templateObjects) ||
+                        (detectedSignals.matchClock && detectedSignals.scoreboard)
                 ),
                 neuralDetections = neuralDetections,
                 neuralInferenceMs = neuralInferenceMs,
@@ -225,3 +228,13 @@ fun FootballHudScan.toTrackedEntities(): List<TrackedEntity> = objects.mapNotNul
         confidence = detection.confidence
     )
 }
+
+
+/** Calibrated pitch objects are an independent indication that the live match is visible. */
+internal fun hasGameplayObjectEvidence(objects: List<FootballObjectDetection>): Boolean =
+    objects.any {
+        it.kind == FootballObjectKind.BALL ||
+            it.kind == FootballObjectKind.CONTROLLED_PLAYER ||
+            it.kind == FootballObjectKind.TEAMMATE ||
+            it.kind == FootballObjectKind.OPPONENT
+    }
