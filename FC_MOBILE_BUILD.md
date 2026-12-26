@@ -1,8 +1,9 @@
 # FC Mobile Assistant build and first-run diagnostics
 
-The `fc-mobile-autopilot-runtime` branch is built by `.github/workflows/pr-build.yml`
-on every push. The workflow runs unit tests, assembles the CI and FC Mobile APK
-variants, and uploads the standalone FC Mobile APK as an Actions artifact.
+The default-branch `.github/workflows/pr-build.yml` now builds both the CI package and
+standalone FC Mobile Assistant package. It downloads and SHA-256 verifies the pinned
+local RF-DETR Nano LiteRT assets, runs unit tests, assembles both variants, and uploads
+the standalone FC Mobile APK as an Actions artifact.
 
 ## First-run checks
 
