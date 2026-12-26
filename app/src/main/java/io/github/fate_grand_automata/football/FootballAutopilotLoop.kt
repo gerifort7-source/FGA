@@ -27,6 +27,7 @@ class FootballAutopilotLoop(
     private val onError: (Throwable) -> Unit = {}
 ) : Closeable {
     private val running = AtomicBoolean(false)
+    private val analysisLock = Any()
     private val hasEnteredForeground = AtomicBoolean(false)
     private val phaseStabilityGate = MatchPhaseStabilityGate(requiredConsecutiveFrames = 2)
     private var lastActionSignature: String? = null
@@ -70,10 +71,27 @@ class FootballAutopilotLoop(
 
     fun isRunning(): Boolean = running.get()
 
-    private fun analyzeAndDispatch() {
-        if (!running.get()) return
-
+    /**
+     * Runs one diagnostic gesture without racing the normal decision loop.
+     * The in-flight frame completes first; scheduled analysis pauses until the
+     * diagnostic input is done, then the loop resumes automatically.
+     */
+    fun runExclusiveInput(action: () -> Unit): Boolean = synchronized(analysisLock) {
+        if (!running.get()) return@synchronized false
+        stop()
         try {
+            action()
+            true
+        } finally {
+            start()
+        }
+    }
+
+    private fun analyzeAndDispatch() {
+        synchronized(analysisLock) {
+            if (!running.get()) return
+
+            try {
             // Never send input to another app if the foreground changed between frames.
             if (!isGameForeground()) {
                 // The user may return to Assistant or Android may briefly show a system
@@ -102,9 +120,10 @@ class FootballAutopilotLoop(
             if (submitted) markDispatched(decision, System.currentTimeMillis())
             if (decision.frame.phase != MatchPhase.CORNER_KICK) cornerAlreadySelected = false
             onDecision(decision, submitted)
-        } catch (error: Throwable) {
-            onError(error)
-            // A capture/detector failure must not terminate the scheduler or reuse stale input.
+            } catch (error: Throwable) {
+                onError(error)
+                // A capture/detector failure must not terminate the scheduler or reuse stale input.
+            }
         }
     }
 
