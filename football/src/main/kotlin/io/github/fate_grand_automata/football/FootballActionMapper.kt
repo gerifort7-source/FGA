@@ -22,7 +22,7 @@ class FootballActionMapper(
         }
 
         val targetAndDirection = when (intent.action) {
-            GameAction.CARRY_BALL, GameAction.CHASE_BALL -> ControlTarget.VIRTUAL_JOYSTICK to null
+            GameAction.CARRY_BALL, GameAction.CHASE_BALL, GameAction.PRESS, GameAction.CONTAIN -> ControlTarget.VIRTUAL_JOYSTICK to null
             GameAction.PASS -> ControlTarget.PASS_BUTTON to null
             GameAction.PASS_AND_GO -> ControlTarget.PASS_BUTTON to SwipeDirection.DOWN
             GameAction.LOB_PASS -> ControlTarget.PASS_BUTTON to SwipeDirection.UP
@@ -33,26 +33,41 @@ class FootballActionMapper(
                 ControlTarget.THROUGH_BALL_BUTTON to SwipeDirection.UP
             GameAction.LOW_CROSS -> ControlTarget.PASS_BUTTON to SwipeDirection.RIGHT
             GameAction.GROUND_CROSS -> ControlTarget.PASS_BUTTON to SwipeDirection.LEFT
+            // Never infer that the visible CLEAR button is also SHOOT.
+            // A dedicated SHOOT_BUTTON template must be calibrated before shot gestures are sent.
             GameAction.SHOOT -> ControlTarget.SHOOT_BUTTON to null
             GameAction.FINESSE_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.DOWN
             GameAction.CHIP_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.UP
+            GameAction.POWER_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.RIGHT
             GameAction.FAKE_SHOT -> ControlTarget.SHOOT_BUTTON to SwipeDirection.LEFT
             GameAction.SPRINT -> ControlTarget.SPRINT_BUTTON to null
             GameAction.SWITCH_PLAYER -> ControlTarget.SWITCH_PLAYER_BUTTON to null
-            GameAction.CONTAIN -> ControlTarget.CONTAIN_BUTTON to null
-            GameAction.PRESS, GameAction.SECOND_DEFENDER -> ControlTarget.PRESS_BUTTON to null
+            GameAction.SECOND_DEFENDER -> ControlTarget.PRESS_BUTTON to null
             GameAction.TACKLE, GameAction.SLIDE_TACKLE -> ControlTarget.TACKLE_BUTTON to null
             GameAction.CLEAR_BALL -> ControlTarget.CLEAR_BALL_BUTTON to null
             GameAction.GK_RUSH, GameAction.WAIT -> ControlTarget.UNKNOWN to null
         }
-        val target = targetAndDirection.first
+        var target = targetAndDirection.first
         val requestedDirection = targetAndDirection.second
+        var control = detectedControls.firstOrNull { it.target == target }
 
-        val control = detectedControls.firstOrNull { it.target == target }
-            ?: return noOp(target, "Required on-screen control was not detected")
+        val requestedHoldMs = when (intent.action) {
+            GameAction.SPRINT -> 450L
+            else -> null
+        }
+
+        if (control == null &&
+            target == ControlTarget.VIRTUAL_JOYSTICK &&
+            intent.action in setOf(GameAction.CARRY_BALL, GameAction.CHASE_BALL, GameAction.PRESS, GameAction.CONTAIN)
+        ) {
+            return noOp(target, "Virtual joystick is not calibrated; movement is blocked")
+        }
+
+        control ?: return noOp(target, "Required on-screen control was not detected")
 
         val planned = gesturePlanner.plan(
             control = control,
+            requestedHoldMs = requestedHoldMs,
             requestedDirection = requestedDirection,
             joystickDirection = if (target == ControlTarget.VIRTUAL_JOYSTICK) joystickDirection else null
         )

@@ -14,13 +14,14 @@ object FcMobileLandscapeProfile {
     const val REFERENCE_ASPECT_RATIO = REFERENCE_WIDTH.toDouble() / REFERENCE_HEIGHT
 
     val controlSearchRegions = mapOf(
-        ControlTarget.THROUGH_BALL_BUTTON to NormalizedBounds(0.65, 0.53, 0.78, 0.72),
-        ControlTarget.CLEAR_BALL_BUTTON to NormalizedBounds(0.76, 0.43, 0.88, 0.65),
-        ControlTarget.PASS_BUTTON to NormalizedBounds(0.64, 0.69, 0.76, 0.91),
-        ControlTarget.SPRINT_BUTTON to NormalizedBounds(0.75, 0.66, 0.88, 0.91)
+        ControlTarget.VIRTUAL_JOYSTICK to NormalizedBounds(0.02, 0.50, 0.34, 0.98),
+        ControlTarget.THROUGH_BALL_BUTTON to NormalizedBounds(0.75, 0.54, 0.85, 0.77),
+        ControlTarget.CLEAR_BALL_BUTTON to NormalizedBounds(0.84, 0.50, 0.95, 0.69),
+        ControlTarget.PASS_BUTTON to NormalizedBounds(0.73, 0.75, 0.83, 0.99),
+        ControlTarget.SPRINT_BUTTON to NormalizedBounds(0.82, 0.70, 0.95, 0.95)
     )
 
-    fun isCompatibleLandscape(width: Int, height: Int, tolerance: Double = 0.12): Boolean {
+    fun isCompatibleLandscape(width: Int, height: Int, tolerance: Double = 0.04): Boolean {
         if (width <= 0 || height <= 0 || tolerance !in 0.0..1.0) return false
         val ratio = width.toDouble() / height
         return kotlin.math.abs(ratio / REFERENCE_ASPECT_RATIO - 1.0) <= tolerance

@@ -15,6 +15,10 @@ enum class MatchPhase {
     MENU,
     KICKOFF,
     CORNER_KICK,
+    FREE_KICK,
+    PENALTY,
+    THROW_IN,
+    GOAL_KICK,
     IN_PLAY,
     PAUSED,
     REPLAY,
@@ -44,6 +48,7 @@ enum class GameAction {
     SHOOT,
     FINESSE_SHOT,
     CHIP_SHOT,
+    POWER_SHOT,
     FAKE_SHOT,
     SPRINT,
     CHASE_BALL,
@@ -67,6 +72,10 @@ data class ScreenSignals(
     val replayIndicator: Boolean = false,
     val kickoffOverlay: Boolean = false,
     val cornerKickOverlay: Boolean = false,
+    val freeKickOverlay: Boolean = false,
+    val penaltyOverlay: Boolean = false,
+    val throwInOverlay: Boolean = false,
+    val goalKickOverlay: Boolean = false,
     val matchClock: Boolean = false,
     val scoreboard: Boolean = false,
     val gameplayHud: Boolean = false
@@ -78,8 +87,12 @@ class ScreenPhaseClassifier {
         signals.pausePanel -> MatchPhase.PAUSED
         signals.replayIndicator -> MatchPhase.REPLAY
         signals.cornerKickOverlay -> MatchPhase.CORNER_KICK
+        signals.freeKickOverlay -> MatchPhase.FREE_KICK
+        signals.penaltyOverlay -> MatchPhase.PENALTY
+        signals.throwInOverlay -> MatchPhase.THROW_IN
+        signals.goalKickOverlay -> MatchPhase.GOAL_KICK
         signals.kickoffOverlay -> MatchPhase.KICKOFF
-        signals.gameplayHud && signals.matchClock && signals.scoreboard -> MatchPhase.IN_PLAY
+        signals.gameplayHud -> MatchPhase.IN_PLAY
         else -> MatchPhase.UNKNOWN
     }
 }
@@ -154,7 +167,18 @@ class FootballDecisionEngine(
             Possession.PLAYER -> attack(mode, observation)
 
             Possession.UNKNOWN ->
-                ActionIntent(GameAction.WAIT, 0.35, "Possession is not clear")
+                if (mode == FootballMode.HEAD_TO_HEAD) {
+                    // In H2H the selected player is still controllable through the left stick
+                    // even when sprite/ball recognition fails. Do not deadlock the whole
+                    // autopilot on UNKNOWN: send a conservative forward movement command.
+                    ActionIntent(
+                        GameAction.CARRY_BALL,
+                        UNKNOWN_POSSESSION_MOVEMENT_CONFIDENCE,
+                        "Perception fallback: move the selected player toward the calibrated attack direction"
+                    )
+                } else {
+                    ActionIntent(GameAction.WAIT, 0.35, "Possession is not clear in VS Attack")
+                }
         }.let { intent ->
             if (intent.confidence < minimumConfidence) {
                 ActionIntent(GameAction.WAIT, intent.confidence, "Below confidence threshold: ${intent.reason}")
@@ -172,10 +196,20 @@ class FootballDecisionEngine(
             ActionIntent(GameAction.PRESS, 0.7, "Opponent is building a dangerous attack")
 
         else ->
-            ActionIntent(GameAction.SWITCH_PLAYER, 0.62, "Reposition the controlled defender")
+            // SWITCH_PLAYER_BUTTON is not part of the required profile. Keep the
+            // controlled defender moving toward the detected ball using the joystick.
+            ActionIntent(GameAction.PRESS, 0.62, "Close down the ball carrier with the joystick")
+    }
+
+    companion object {
+        const val UNKNOWN_POSSESSION_MOVEMENT_CONFIDENCE = 0.62
     }
 
     private fun attack(mode: FootballMode, observation: MatchObservation): ActionIntent {
+        if (observation.nearOwnGoal && observation.pressure >= 0.72) {
+            return ActionIntent(GameAction.CLEAR_BALL, 0.8, "Clear the ball under pressure in the defensive third")
+        }
+
         if (observation.attackProgress >= 0.82 && observation.forwardLaneOpen) {
             return ActionIntent(GameAction.SHOOT, 0.78, "Advanced attacking position with an open lane")
         }

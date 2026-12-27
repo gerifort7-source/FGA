@@ -22,14 +22,22 @@ class TapperService : AccessibilityService() {
                 field = value
                 mServiceStarted.value = value != null
             }
+
+        const val FC_MOBILE_PREFERENCES = "fc_mobile_autopilot"
+        const val KEY_LAST_FOREGROUND_PACKAGE = "last_foreground_package"
+        const val KEY_GAME_FOREGROUND = "game_foreground"
+        const val KEY_LAST_GAME_FOREGROUND_AT = "last_game_foreground_at"
     }
 
     override fun onServiceConnected() {
         Timber.i("Accessibility Service bound to system")
 
-        // Subscribe to the supported FGO packages and FC Mobile.
+        // Listen for window changes from every package so the FC Mobile foreground
+        // flag is cleared immediately when the user switches to the launcher or another app.
+        // The XML subscribes to window-state and window-change events; no screen content is inspected here.
         serviceInfo = serviceInfo.apply {
-            packageNames = (GameServers.packageNames.keys + FC_MOBILE_PACKAGE).toTypedArray()
+            packageNames = null
+            eventTypes = eventTypes or AccessibilityEvent.TYPE_WINDOWS_CHANGED
         }
 
         instance = this
@@ -53,7 +61,12 @@ class TapperService : AccessibilityService() {
         private set
 
     /** Whether the most recently received window event belonged to FC Mobile. */
+    @Volatile
     var detectedFcMobile: Boolean = false
+        private set
+
+    @Volatile
+    var lastForegroundPackage: String? = null
         private set
 
     /**
@@ -63,18 +76,37 @@ class TapperService : AccessibilityService() {
      */
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         when (event?.eventType) {
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> {
                 val foregroundAppName = event.packageName?.toString()
                     ?: return
 
+                val wasGameForeground = detectedFcMobile
+                val previousPackage = lastForegroundPackage
+                lastForegroundPackage = foregroundAppName
                 detectedFcMobile = foregroundAppName == FC_MOBILE_PACKAGE
+
+                // Persist the package transition so the Assistant can explain why input
+                // is paused instead of leaving a stale “AI ready” status on screen.
+                if (previousPackage != foregroundAppName || wasGameForeground != detectedFcMobile) {
+                    val preferences = getSharedPreferences(FC_MOBILE_PREFERENCES, MODE_PRIVATE).edit()
+                        .putString(KEY_LAST_FOREGROUND_PACKAGE, foregroundAppName)
+                        .putBoolean(KEY_GAME_FOREGROUND, detectedFcMobile)
+                    if (detectedFcMobile) {
+                        preferences.putLong(KEY_LAST_GAME_FOREGROUND_AT, System.currentTimeMillis())
+                    }
+                    preferences.apply()
+                    Timber.i(
+                        "Foreground package changed: $foregroundAppName; FC Mobile foreground=$detectedFcMobile"
+                    )
+                }
+
                 if (detectedFcMobile) {
-                    Timber.d("Detected FC Mobile foreground")
                     detectedFgoServer = null
                 } else {
-                    GameServers.fromPackageName(foregroundAppName)?.let { server ->
+                    detectedFgoServer = GameServers.fromPackageName(foregroundAppName)
+                    detectedFgoServer?.let { server ->
                         Timber.d("Detected FGO: $server")
-                        detectedFgoServer = server
                     }
                 }
             }

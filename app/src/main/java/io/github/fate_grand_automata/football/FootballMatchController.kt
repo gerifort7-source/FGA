@@ -18,7 +18,10 @@ class FootballMatchController(
     private val decisionEngine: FootballDecisionEngine = FootballDecisionEngine(),
     private val actionMapper: FootballActionMapper = FootballActionMapper(),
     private val movementResolver: FootballMovementDirectionResolver = FootballMovementDirectionResolver(),
-    private val minimumDispatchConfidence: Double = 0.6
+    private val minimumDispatchConfidence: Double = 0.6,
+    private val cornerKickController: FootballCornerKickController? = null,
+    private val cornerPenaltyArea: NormalizedBounds? = null,
+    private val cornerPreferredGoalZone: NormalizedBounds? = null
 ) {
     init {
         require(minimumDispatchConfidence in 0.0..1.0)
@@ -52,6 +55,18 @@ class FootballMatchController(
         decision: FootballDecisionFrame,
         executor: FootballGestureExecutor
     ): Boolean {
+        if (decision.frame.phase == MatchPhase.CORNER_KICK) {
+            val area = cornerPenaltyArea ?: return false
+            val cornerController = cornerKickController ?: return false
+            return cornerController.selectAndTap(
+                entities = decision.frame.scan.toTrackedEntities(),
+                penaltyArea = area,
+                preferredGoalZone = cornerPreferredGoalZone
+            ).tapped
+        }
+
+        if (decision.frame.phase != MatchPhase.IN_PLAY) return false
+
         val command = decision.command
         if (command.gesture == GestureType.NO_OP ||
             command.confidence < minimumDispatchConfidence
