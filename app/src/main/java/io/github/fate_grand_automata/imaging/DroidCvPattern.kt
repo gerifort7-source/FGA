@@ -97,11 +97,20 @@ class DroidCvPattern(private var mat: Mat = Mat(), private val ownsMat: Boolean 
         return null
     }
 
-    override fun findMatches(template: Pattern, similarity: Double) = sequence {
+    override fun findMatches(template: Pattern, similarity: Double): Sequence<Match> =
+        findMatches(template, similarity, Int.MAX_VALUE)
+
+    /**
+     * Bounded template matching for repeated objects such as players. The result Mat is
+     * always released when the requested number of matches is reached.
+     */
+    fun findMatches(template: Pattern, similarity: Double, maxMatches: Int): Sequence<Match> = sequence {
+        require(maxMatches > 0) { "maxMatches must be positive" }
         val result = match(template)
 
         result?.use {
-            while (true) {
+            var matchCount = 0
+            while (matchCount < maxMatches) {
                 val minMaxLocResult = Core.minMaxLoc(it)
                 val score = minMaxLocResult.maxVal
 
@@ -115,12 +124,12 @@ class DroidCvPattern(private var mat: Mat = Mat(), private val ownsMat: Boolean 
                     )
 
                     val match = Match(region, score)
-
                     Timber.d("Matched $template with a score of ${match.score}")
                     yield(match)
 
-                    // Flood fill eliminates the problem of nearby points to a high similarity point also having high similarity
-                    result.floodFill(loc, 0.3, 0.0)
+                    // Suppress nearby peaks around this match before looking for another object.
+                    it.floodFill(loc, 0.3, 0.0)
+                    matchCount++
                 } else {
                     Timber.v("Stopped matching $template at score ($score) < similarity ($similarity)")
                     break

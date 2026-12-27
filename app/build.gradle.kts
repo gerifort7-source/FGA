@@ -22,11 +22,14 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
         aidl = true
     }
 
     androidResources {
         generateLocaleConfig = true
+        // Keep LiteRT model files mmappable from APK assets.
+        noCompress += "tflite"
     }
 
     defaultConfig {
@@ -76,6 +79,17 @@ android {
                 abiFilters.add("arm64-v8a")
             }
         }
+
+        // Separate installable FC Mobile companion app. Original FGA remains unchanged.
+        create("fcMobile") {
+            initWith(getByName("ci"))
+            // Android library modules expose the CI variant, not a dedicated fcMobile variant.
+            matchingFallbacks += listOf("ci")
+            applicationIdSuffix = ".fcmobile"
+            versionNameSuffix = "-fcmobile"
+            resValue("string", "app_name", "FC Mobile Assistant")
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     lint {
         abortOnError = false
@@ -103,6 +117,7 @@ dependencies {
     implementation(project(":libautomata"))
     implementation(project(":scripts"))
     implementation(project(":prefs"))
+    implementation(project(":football"))
 
     implementation(libs.kotlin.stdlib)
 
@@ -115,6 +130,10 @@ dependencies {
 
     implementation(libs.opencv)
     implementation(libs.tesseract4android)
+
+    // Free, fully on-device RF-DETR Nano inference with LiteRT GPU.
+    implementation("com.google.ai.edge.litert:litert:2.5.0")
+    implementation("com.google.ai.edge.litert:litert-gpu:2.5.0")
 
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.lifecycle.viewmodel.savedstate)

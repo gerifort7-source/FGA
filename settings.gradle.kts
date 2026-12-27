@@ -5,6 +5,7 @@ pluginManagement {
                 includeGroupByRegex("androidx\\..*")
                 includeGroupByRegex("com\\.android(\\..*|)")
                 includeGroupByRegex("com\\.google\\.android\\..*")
+                includeGroupByRegex("com\\.google\\.ai\\.edge\\..*")
                 includeGroupByRegex("com\\.google\\.testing\\.platform")
             }
             mavenContent {
@@ -28,6 +29,7 @@ dependencyResolutionManagement {
                 includeGroupByRegex("androidx\\..*")
                 includeGroupByRegex("com\\.android(\\..*|)")
                 includeGroupByRegex("com\\.google\\.android\\..*")
+                includeGroupByRegex("com\\.google\\.ai\\.edge\\..*")
                 includeGroupByRegex("com\\.google\\.testing\\.platform")
             }
             mavenContent {
@@ -46,6 +48,7 @@ dependencyResolutionManagement {
 }
 
 include(":prefs")
+include(":football")
 include(":scripts")
 include(":libautomata")
 include(":app")

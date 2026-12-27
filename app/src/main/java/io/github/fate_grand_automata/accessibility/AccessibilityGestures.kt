@@ -11,6 +11,7 @@ import io.github.lib_automata.Location
 import io.github.lib_automata.Waiter
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.atomic.AtomicBoolean
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.coroutines.resume
@@ -134,40 +135,61 @@ class AccessibilityGestures @Inject constructor(
     }
 
     override fun click(location: Location, times: Int) = runBlocking {
-        val swipePath = Path().moveTo(location)
-
-        val stroke = GestureDescription.StrokeDescription(
-            swipePath,
-            gesturePrefs.clickDelay.inWholeMilliseconds,
-            gesturePrefs.clickDuration.inWholeMilliseconds,
-        )
-
+        require(times > 0) { "Click count must be positive" }
         Timber.d("click $location x$times")
 
         repeat(times) {
-            performGesture(stroke)
+            val stroke = GestureDescription.StrokeDescription(
+                Path().moveTo(location),
+                gesturePrefs.clickDelay.inWholeMilliseconds,
+                gesturePrefs.clickDuration.inWholeMilliseconds,
+            )
+            if (!performGesture(stroke)) return@runBlocking
         }
 
         wait(gesturePrefs.clickWaitTime)
     }
 
-    private suspend fun performGesture(StrokeDesc: GestureDescription.StrokeDescription): Boolean =
-        suspendCancellableCoroutine {
-            val gestureDesc = GestureDescription.Builder()
-                .addStroke(StrokeDesc)
+    override fun hold(location: Location, durationMs: Long) = runBlocking {
+        require(durationMs in 1L..60_000L) { "Hold duration must be between 1 and 60000 ms" }
+        val path = Path().moveTo(location)
+        val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
+        Timber.d("hold $location for ${durationMs}ms")
+        performGesture(stroke)
+        Unit
+    }
+
+    private suspend fun performGesture(stroke: GestureDescription.StrokeDescription): Boolean =
+        suspendCancellableCoroutine { continuation ->
+            val gesture = GestureDescription.Builder()
+                .addStroke(stroke)
                 .build()
+            val completed = AtomicBoolean(false)
 
-            val callback = object : AccessibilityService.GestureResultCallback() {
-                override fun onCompleted(gestureDescription: GestureDescription?) {
-                    it.resume(true)
-                }
-
-                override fun onCancelled(gestureDescription: GestureDescription?) {
-                    it.resume(false)
+            fun finish(success: Boolean) {
+                if (completed.compareAndSet(false, true) && continuation.isActive) {
+                    continuation.resume(success)
                 }
             }
 
-            TapperService.instance?.dispatchGesture(gestureDesc, callback, null)
+            continuation.invokeOnCancellation {
+                completed.set(true)
+            }
+
+            val callback = object : AccessibilityService.GestureResultCallback() {
+                override fun onCompleted(gestureDescription: GestureDescription?) {
+                    finish(true)
+                }
+
+                override fun onCancelled(gestureDescription: GestureDescription?) {
+                    finish(false)
+                }
+            }
+
+            val service = TapperService.instance
+            if (service == null || !service.dispatchGesture(gesture, callback, null)) {
+                finish(false)
+            }
         }
 
     override fun close() {}
